@@ -98,7 +98,7 @@ How the two stay in step:
 2. `docs/PORTING.md` maps each Mac app file to its Windows counterpart, with the Mac commit it was last brought up to date with. The sync script flags the Windows files whose Mac file changed, and each flagged file gets reviewed and updated.
 3. CI on a Windows runner builds the package and runs the Mac's own `RunTests` on every push, so a Mac change that breaks Windows shows up at once.
 4. CHANGELOG entries on Windows name the Mac version they match.
-5. Later, with Tong's go-ahead, a few small guarded changes in the Mac repo (`#if canImport(CryptoKit)`, `PhotoPixels` behind a protocol, tool models moved out of the app target into a shared module) would let Windows use the Mac package directly and remove most of the copied and ported code. Nothing in the Mac repo changes until Tong decides.
+5. Later, with Tong's agreement, a few small guarded changes in the Mac repo after milestone 3 (`#if canImport(CryptoKit)`, `PhotoPixels` behind a protocol, tool models moved out of the app target into a shared module) would let Windows use the Mac package directly and remove most of the copied and ported code. Nothing in the Mac repo changes before then.
 
 ## Milestones and testing on real cameras
 
@@ -107,21 +107,21 @@ How the two stay in step:
 3. **Imaging parity (2 weeks).** PhotoPixels on LibRaw, TIFF writer, Pixel Shift merge and film conversion. A golden set of photos goes through the Mac app and the Windows engine, and hot pixel counts, dust grades, MTF50, star size and film output are compared within agreed tolerances.
 4. **App shell and first tools (3 weeks).** WinUI shell, sidebar, settings, About, viewer window, Tether, Live View and Camera Info. Internal alpha for Tong.
 5. **The other nine tools (4 to 5 weeks).** Hot Pixel Check, Sensor Dust Check, Camera Health Log, Star Focus Meter, AF Fine-Tune Helper, Lens Test, Focus Stacking, Film Scanning and Pixel Shift, with charts.
-6. **Packaging and beta (1 to 2 weeks).** Installer, signing, licences, a Windows README, the full TESTING-WINDOWS checklist on each body, and a private beta with forum users. Tong then makes the repo public and publishes the first Windows release.
+6. **Packaging and beta (1 to 2 weeks).** Unsigned installer, licences, a Windows README, the full TESTING-WINDOWS checklist on each body, and a private beta with forum users. Tong then makes the repo public and publishes the first Windows release.
 
 Testing plan:
 
 - **Every push:** the Mac `RunTests` suite (simulated camera, algorithms) plus Windows tests that replay recorded PTP traffic through the WPD layer.
 - **Golden images:** PEF, DNG and JPEG files from the K-1, KP, K-3 Mark III and K10D (dark frames, sky shots, lens charts, stars, Pixel Shift, negatives), run through both apps and compared.
 - **Real cameras:** `docs/TESTING.md` becomes `docs/TESTING-WINDOWS.md`, run at milestones 2, 4, 5 and 6 on the K-1, KP and K-3 Mark III. It adds Windows cases: unplugging during Live View and downloads, a full memory card, Windows Photos and AutoPlay, sleep and wake, USB-A and USB-C ports.
-- **Machines:** a Windows 11 x64 PC for release testing. A Windows 11 ARM virtual machine on the Mac is fine for UI work, but USB pass-through and an emulated x64 app are not a fair test.
+- **Machines:** a Windows 11 PC and a Windows 10 PC (x64) for release testing, which Tong is finding. A Windows 11 ARM virtual machine on the Mac is fine for UI work, but USB pass-through and an emulated x64 app are not a fair test.
 
 ## Packaging, installer and code signing
 
-- **Target:** Windows 11 x64 first, with Windows 10 22H2 and ARM64 decided later.
+- **Target:** Windows 11 and Windows 10 22H2, x64. ARM64 isn't decided yet.
 - **What ships:** the app, `PentaxCore.dll`, the Swift runtime DLLs, the Windows App SDK and .NET runtime bundled (self-contained, so users install nothing else), and the licence texts. Expected size 80 to 150 MB, to be measured.
-- **Installer:** a setup .exe (Inno Setup or WiX) plus a portable zip, published on GitHub Releases like the Mac DMGs. MSIX or the Microsoft Store is possible later, but MSIX needs a trusted signature even to install.
-- **Code signing:** an unsigned app works, but Windows SmartScreen shows "Windows protected your PC" and users press More info, then Run anyway, much like the Mac's Open Anyway. Options: Azure Artifact Signing (about $10 a month, check individual eligibility), an OV code-signing certificate (a few hundred dollars a year), or SignPath's free signing for open-source projects once the repo is public. This is Tong's call.
+- **Installer:** an unsigned setup .exe (Inno Setup or WiX) plus a portable zip, published on GitHub Releases only, like the Mac DMGs. No Microsoft Store or MSIX, which needs a trusted signature even to install.
+- **Code signing:** the beta ships unsigned, with no paid signing, to keep costs low. Windows SmartScreen shows "Windows protected your PC" and users press More info, then Run anyway, much like the Mac's Open Anyway, and the Windows README explains this. If signing is wanted later, SignPath offers free signing for open-source projects once the repo is public.
 - **Licences:** the app stays GPLv3. LibRaw (LGPL 2.1), the Swift runtime and swift-crypto (Apache 2.0), the Windows App SDK and .NET (MIT), and the chart library (MIT) are compatible and get credited in About and in a `Licenses` folder.
 
 ## Risks and open questions for Tong
@@ -135,12 +135,12 @@ Risks:
 - **Drift between the two codebases** if Mac changes aren't brought over. The sync script and file map keep this visible.
 - **Time:** 13 to 17 weeks alongside Mac maintenance.
 
-Questions that need Tong's decision:
+Decisions Tong made on 20 December 2026:
 
-1. Is the recommended stack right: the shared Swift engine with a WinUI 3 app in C#?
-2. Later on, may a few small guarded changes go into the Mac repo so both apps share one package? Not before milestone 3.
-3. Is there a Windows 11 x64 PC for testing with the cameras, and should Windows 10 and ARM64 be supported?
-4. Ship the beta unsigned, or pay for code signing first?
-5. Should Windows versions match Mac version numbers (for example Windows 1.0.2 has the same features as Mac 1.0.2)?
-6. Setup .exe and zip on GitHub Releases, or also the Microsoft Store?
-7. Which forum users and camera bodies for the private beta?
+1. **Stack:** the shared Swift engine with a WinUI 3 app in C#, as recommended.
+2. **Mac repo:** a few small guarded changes may go into the Mac repo later so both apps share one package, not before milestone 3.
+3. **Windows versions:** support both Windows 11 and Windows 10. Tong will find a test PC. ARM64 isn't decided yet.
+4. **Code signing:** the beta ships unsigned, with no paid signing, to keep costs low.
+5. **Version numbers:** Windows versions match the Mac version numbers.
+6. **Distribution:** setup .exe and zip on GitHub Releases only.
+7. **Private beta:** the K-1, KP and K-3 Mark III first, the same bodies as the Mac version. The forum testers aren't named yet.
