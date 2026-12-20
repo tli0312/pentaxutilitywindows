@@ -1,0 +1,21 @@
+# Swift
+.build/
+.swiftpm/
+Package.resolved.bak
+
+# .NET / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
+AppPackages/
+BundleArtifacts/
+
+# Build output
+build/
+dist/
+
+# OS
+.DS_Store
+Thumbs.db
