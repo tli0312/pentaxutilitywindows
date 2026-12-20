@@ -1,0 +1,33 @@
+name: PentaxProbe
+
+on:
+  push:
+    paths:
+      - "tools/PentaxProbe/**"
+      - ".github/workflows/pentaxprobe.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S tools/PentaxProbe -B build -A x64
+      - name: Build
+        run: cmake --build build --config Release
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item build/Release/PentaxProbe.exe out/
+          Copy-Item tools/PentaxProbe/README.md out/
+          Copy-Item LICENSE out/LICENSE.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PentaxProbe
+          path: out/
+          retention-days: 90
