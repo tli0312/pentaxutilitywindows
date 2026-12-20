@@ -321,8 +321,8 @@ public:
     }
 
     static bool GetSize(IPortableDeviceValues* v, REFPROPERTYKEY key, ULONGLONG& out) {
-        ULONG small = 0;
-        if (SUCCEEDED(v->GetUnsignedIntegerValue(key, &small))) { out = small; return true; }
+        ULONG value32 = 0;
+        if (SUCCEEDED(v->GetUnsignedIntegerValue(key, &value32))) { out = value32; return true; }
         ULONGLONG big = 0;
         if (SUCCEEDED(v->GetUnsignedLargeIntegerValue(key, &big))) { out = big; return true; }
         return false;
