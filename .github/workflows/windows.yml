@@ -9,11 +9,15 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   engine:
     name: Swift engine and tests
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - name: Install Swift
@@ -23,6 +27,15 @@ jobs:
           tag: 6.2-RELEASE
       - name: Swift version
         run: swift --version
+      # LibRaw's C++ takes most of a clean build, so the build folder is kept
+      # between runs. A changed Package.swift or LibRaw starts it afresh.
+      - name: Restore build folder
+        uses: actions/cache@v4
+        with:
+          path: .build
+          key: swiftpm-${{ runner.os }}-${{ hashFiles('Package.swift', 'upstream/ThirdParty/**') }}-${{ github.sha }}
+          restore-keys: |
+            swiftpm-${{ runner.os }}-${{ hashFiles('Package.swift', 'upstream/ThirdParty/**') }}-
       - name: Build
         run: swift build -c release
       - name: Run the Mac app's tests

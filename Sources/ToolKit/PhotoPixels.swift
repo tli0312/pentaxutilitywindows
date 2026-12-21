@@ -150,7 +150,7 @@ public enum PhotoPixels {
         return oriented(image, o)
     }
 
-    static func renderRaw(_ bytes: [UInt8], rendering: RawRendering, halfSize: Bool) -> PhotoImage? {
+    public static func renderRaw(_ bytes: [UInt8], rendering: RawRendering, halfSize: Bool) -> PhotoImage? {
         var out = IBRawImage()
         var error = [CChar](repeating: 0, count: 256)
         let result = bytes.withUnsafeBufferPointer { b in

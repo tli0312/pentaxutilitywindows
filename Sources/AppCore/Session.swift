@@ -209,6 +209,7 @@ public final class Session: CorePart {
 
     /// Call after a setting changes.
     public func settingsChanged() {
+        ToolModels.viewer?.saveFolderChanged()
         loggingTransport?.verbose = settings.values.verboseLogging
         let config = engineConfig()
         Task { await engine?.update(config) }

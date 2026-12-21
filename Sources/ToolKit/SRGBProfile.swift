@@ -14,22 +14,44 @@ public enum SRGBProfile {
     static func sig(_ s: String) -> [UInt8] { Array(s.utf8.prefix(4)) }
 
     static func xyz(_ x: Double, _ y: Double, _ z: Double) -> [UInt8] {
-        sig("XYZ ") + [0, 0, 0, 0] + s15(x) + s15(y) + s15(z)
+        var out: [UInt8] = sig("XYZ ")
+        out.append(contentsOf: [0, 0, 0, 0])
+        out.append(contentsOf: s15(x))
+        out.append(contentsOf: s15(y))
+        out.append(contentsOf: s15(z))
+        return out
     }
 
     static func make() -> [UInt8]? {
         let description = "sRGB IEC61966-2.1"
-        var desc = sig("desc") + [0, 0, 0, 0] + be32(UInt32(description.utf8.count + 1)) + Array(description.utf8) + [0]
-        desc += be32(0) + be32(0) + be16(0) + [0] + [UInt8](repeating: 0, count: 67)
+        var desc: [UInt8] = sig("desc")
+        desc.append(contentsOf: [0, 0, 0, 0])
+        desc.append(contentsOf: be32(UInt32(description.utf8.count + 1)))
+        desc.append(contentsOf: Array(description.utf8))
+        desc.append(0)
+        desc.append(contentsOf: be32(0))
+        desc.append(contentsOf: be32(0))
+        desc.append(contentsOf: be16(0))
+        desc.append(0)
+        desc.append(contentsOf: [UInt8](repeating: 0, count: 67))
+
         let copyright = "No copyright, use freely"
-        let cprt = sig("text") + [0, 0, 0, 0] + Array(copyright.utf8) + [0]
-        var curve = sig("curv") + [0, 0, 0, 0] + be32(1024)
+        var cprt: [UInt8] = sig("text")
+        cprt.append(contentsOf: [0, 0, 0, 0])
+        cprt.append(contentsOf: Array(copyright.utf8))
+        cprt.append(0)
+
+        var curve: [UInt8] = sig("curv")
+        curve.append(contentsOf: [0, 0, 0, 0])
+        curve.append(contentsOf: be32(1024))
         for i in 0..<1024 {
             let v: Double = Double(i) / 1023.0
             var linear: Double = v / 12.92
             if v > 0.04045 { linear = Foundation.pow((v + 0.055) / 1.055, 2.4) }
-            curve += be16(UInt16(Swift.max(0.0, Swift.min(65535.0, (linear * 65535.0).rounded()))))
+            let scaled: Double = Swift.max(0.0, Swift.min(65535.0, (linear * 65535.0).rounded()))
+            curve.append(contentsOf: be16(UInt16(scaled)))
         }
+
         let tags: [(String, [UInt8])] = [
             ("desc", desc),
             ("cprt", cprt),
@@ -42,27 +64,43 @@ public enum SRGBProfile {
         let shared = ["gTRC", "bTRC"]
         let tableSize = 4 + 12 * (tags.count + shared.count)
         var offset = 128 + tableSize
-        var table = be32(UInt32(tags.count + shared.count))
-        var data = [UInt8]()
+        var table: [UInt8] = be32(UInt32(tags.count + shared.count))
+        var data: [UInt8] = []
         var curveOffset = 0
         for (name, body) in tags {
-            table += sig(name) + be32(UInt32(offset)) + be32(UInt32(body.count))
+            table.append(contentsOf: sig(name))
+            table.append(contentsOf: be32(UInt32(offset)))
+            table.append(contentsOf: be32(UInt32(body.count)))
             if name == "rTRC" { curveOffset = offset }
             var padded = body
             while padded.count % 4 != 0 { padded.append(0) }
-            data += padded
+            data.append(contentsOf: padded)
             offset += padded.count
         }
         for name in shared {
-            table += sig(name) + be32(UInt32(curveOffset)) + be32(UInt32(curve.count))
+            table.append(contentsOf: sig(name))
+            table.append(contentsOf: be32(UInt32(curveOffset)))
+            table.append(contentsOf: be32(UInt32(curve.count)))
         }
         let size = 128 + tableSize + data.count
-        var header = be32(UInt32(size)) + [0, 0, 0, 0] + be32(0x0210_0000) + sig("mntr") + sig("RGB ") + sig("XYZ ")
-        header += be16(2026) + be16(1) + be16(1) + be16(0) + be16(0) + be16(0)
-        header += sig("acsp") + [0, 0, 0, 0] + [0, 0, 0, 0] + [0, 0, 0, 0] + [0, 0, 0, 0] + [UInt8](repeating: 0, count: 8)
-        header += be32(0) + s15(0.9642) + s15(1.0) + s15(0.8249) + [0, 0, 0, 0]
-        header += [UInt8](repeating: 0, count: 16) + [UInt8](repeating: 0, count: 28)
+        var header: [UInt8] = be32(UInt32(size))
+        header.append(contentsOf: [0, 0, 0, 0])
+        header.append(contentsOf: be32(0x0210_0000))
+        header.append(contentsOf: sig("mntr"))
+        header.append(contentsOf: sig("RGB "))
+        header.append(contentsOf: sig("XYZ "))
+        for v: UInt16 in [2026, 1, 1, 0, 0, 0] { header.append(contentsOf: be16(v)) }
+        header.append(contentsOf: sig("acsp"))
+        header.append(contentsOf: [UInt8](repeating: 0, count: 24))
+        header.append(contentsOf: be32(0))
+        header.append(contentsOf: s15(0.9642))
+        header.append(contentsOf: s15(1.0))
+        header.append(contentsOf: s15(0.8249))
+        header.append(contentsOf: [UInt8](repeating: 0, count: 48))
         guard header.count == 128 else { return nil }
-        return header + table + data
+        var profile = header
+        profile.append(contentsOf: table)
+        profile.append(contentsOf: data)
+        return profile
     }
 }

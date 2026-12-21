@@ -111,11 +111,11 @@ public final class AppSettings {
         if let data = try? encoder.encode(values) { try? data.write(to: file, options: .atomic) }
     }
 
-    /// Pictures\PentaxUtility in the user's folder.
+    /// Pictures\Temp in the user's folder, as on the Mac (~/Pictures/Temp).
     nonisolated public static func defaultFolder() -> String {
         let home = ProcessInfo.processInfo.environment["USERPROFILE"] ?? NSHomeDirectory()
         return URL(fileURLWithPath: home, isDirectory: true)
             .appendingPathComponent("Pictures", isDirectory: true)
-            .appendingPathComponent("PentaxUtility", isDirectory: true).path
+            .appendingPathComponent("Temp", isDirectory: true).path
     }
 }

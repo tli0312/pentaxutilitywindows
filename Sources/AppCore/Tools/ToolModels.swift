@@ -6,6 +6,7 @@ import Foundation
 @CoreActor
 public enum ToolModels {
     public private(set) static var liveView: LiveViewModel?
+    public private(set) static var viewer: ViewerModel?
 
     static func all(_ session: Session) -> [CorePart] {
         let live = LiveViewModel(session: session)
@@ -15,6 +16,13 @@ public enum ToolModels {
         let photoInfo = PhotoInfoModel(session: session)
         let health = HealthLogModel(session: session, hotPixels: hotPixels, dust: dust)
         let star = StarFocusModel(session: session)
-        return [live, hotPixels, dust, photoInfo, health, star]
+        let film = FilmScanModel(session: session)
+        let fineTune = FineTuneModel(session: session)
+        let lensTest = LensTestModel(session: session)
+        let stack = FocusStackModel(session: session)
+        let pixelShift = PixelShiftModel(session: session)
+        let viewer = ViewerModel(session: session)
+        self.viewer = viewer
+        return [live, hotPixels, dust, photoInfo, health, star, film, fineTune, lensTest, stack, pixelShift, viewer]
     }
 }

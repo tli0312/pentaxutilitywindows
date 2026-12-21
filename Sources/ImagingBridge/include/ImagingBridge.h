@@ -47,6 +47,11 @@ typedef struct {
 /// camera's own rendering. `halfSize` halves width and height, for speed.
 /// Returns 0, or a LibRaw error code with a message in `error`. Free the
 /// pixels with ib_free_raw.
+/// The camera's own JPEG preview inside a RAW file, as JPEG bytes (free with
+/// ib_free), and LibRaw's flip value for turning it upright (0 none, 3 180°,
+/// 5 90° anticlockwise, 6 90° clockwise). Returns NULL when there is none.
+uint8_t *ib_raw_thumbnail(const uint8_t *data, size_t length, size_t *outLength, int *flip);
+
 /// The size a RAW file develops to, turned upright. Returns 0 on success.
 int ib_raw_size(const uint8_t *data, size_t length, int *width, int *height);
 

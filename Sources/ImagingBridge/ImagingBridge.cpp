@@ -62,6 +62,29 @@ static void setError(char *error, size_t size, const char *message) {
     if (error && size > 0) snprintf(error, size, "%s", message ? message : "unknown error");
 }
 
+uint8_t *ib_raw_thumbnail(const uint8_t *data, size_t length, size_t *outLength, int *flip) {
+    if (!data || !outLength) return NULL;
+    *outLength = 0;
+    LibRaw *raw = new (std::nothrow) LibRaw();
+    if (!raw) return NULL;
+    uint8_t *result = NULL;
+    if (raw->open_buffer(data, length) == LIBRAW_SUCCESS && raw->unpack_thumb() == LIBRAW_SUCCESS) {
+        if (flip) *flip = raw->imgdata.sizes.flip;
+        int error = 0;
+        libraw_processed_image_t *thumb = raw->dcraw_make_mem_thumb(&error);
+        if (thumb && thumb->type == LIBRAW_IMAGE_JPEG && thumb->data_size > 0) {
+            result = (uint8_t *)malloc(thumb->data_size);
+            if (result) {
+                memcpy(result, thumb->data, thumb->data_size);
+                *outLength = thumb->data_size;
+            }
+        }
+        if (thumb) LibRaw::dcraw_clear_mem(thumb);
+    }
+    delete raw;
+    return result;
+}
+
 int ib_raw_size(const uint8_t *data, size_t length, int *width, int *height) {
     if (!data || !width || !height) return -1;
     LibRaw *raw = new (std::nothrow) LibRaw();
