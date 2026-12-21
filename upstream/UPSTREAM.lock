@@ -1,0 +1,4 @@
+# The Mac PentaxUtility sources in this folder. Written by scripts/sync-upstream.sh; don't edit.
+repository: https://github.com/tli0312/PentaxUtility
+tag: v1.0.2
+commit: ea5ff7d8b920d2c748a1edc7441b52bab1729c1c

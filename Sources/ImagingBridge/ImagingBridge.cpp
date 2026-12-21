@@ -1,0 +1,112 @@
+// See include/ImagingBridge.h.
+
+#include "include/ImagingBridge.h"
+
+#include <libraw/libraw.h>
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <new>
+
+#define STB_IMAGE_IMPLEMENTATION
+#define STBI_ONLY_JPEG
+#define STBI_ONLY_PNG
+#define STBI_ONLY_BMP
+#define STBI_NO_STDIO
+#include "stb/stb_image.h"
+
+extern "C" {
+
+uint8_t *ib_decode_image(const uint8_t *data, size_t length, int *width, int *height) {
+    if (!data || length == 0 || length > 0x7FFFFFFF) return nullptr;
+    int channels = 0;
+    return stbi_load_from_memory(data, (int)length, width, height, &channels, 4);
+}
+
+int ib_image_size(const uint8_t *data, size_t length, int *width, int *height) {
+    if (!data || length == 0 || length > 0x7FFFFFFF) return 0;
+    int channels = 0;
+    return stbi_info_from_memory(data, (int)length, width, height, &channels);
+}
+
+void ib_free(void *pointer) { free(pointer); }
+
+static void setError(char *error, size_t size, const char *message) {
+    if (error && size > 0) snprintf(error, size, "%s", message ? message : "unknown error");
+}
+
+int ib_render_raw(const uint8_t *data, size_t length, int linear, int halfSize, IBRawImage *out,
+                  char *error, size_t errorSize) {
+    if (!out) return -1;
+    memset(out, 0, sizeof(IBRawImage));
+    LibRaw *raw = new (std::nothrow) LibRaw();
+    if (!raw) {
+        setError(error, errorSize, "out of memory");
+        return -1;
+    }
+    int result = raw->open_buffer(data, length);
+    if (result == LIBRAW_SUCCESS) {
+        libraw_output_params_t &p = raw->imgdata.params;
+        p.output_bps = 16;
+        p.use_camera_wb = 1;
+        p.use_camera_matrix = 1;
+        p.output_color = 1;  // sRGB primaries
+        p.half_size = halfSize ? 1 : 0;
+        p.user_qual = 3;     // AHD
+        if (linear) {
+            p.gamm[0] = 1.0;
+            p.gamm[1] = 1.0;
+            p.no_auto_bright = 1;
+        } else {
+            p.gamm[0] = 1.0 / 2.4;
+            p.gamm[1] = 12.92;
+            p.no_auto_bright = 0;
+        }
+        result = raw->unpack();
+    }
+    if (result == LIBRAW_SUCCESS) result = raw->dcraw_process();
+    libraw_processed_image_t *image = nullptr;
+    if (result == LIBRAW_SUCCESS) {
+        image = raw->dcraw_make_mem_image(&result);
+        if (!image && result == LIBRAW_SUCCESS) result = LIBRAW_UNSPECIFIED_ERROR;
+    }
+    if (result == LIBRAW_SUCCESS && (image->type != LIBRAW_IMAGE_BITMAP || image->colors != 3 || image->bits != 16)) {
+        result = LIBRAW_UNSPECIFIED_ERROR;
+        setError(error, errorSize, "unexpected image layout from LibRaw");
+    } else if (result != LIBRAW_SUCCESS) {
+        setError(error, errorSize, libraw_strerror(result));
+    }
+    if (result == LIBRAW_SUCCESS) {
+        size_t count = (size_t)image->width * image->height * 3;
+        out->rgb = (uint16_t *)malloc(count * sizeof(uint16_t));
+        if (!out->rgb) {
+            result = LIBRAW_UNSUFFICIENT_MEMORY;
+            setError(error, errorSize, "out of memory");
+        } else {
+            memcpy(out->rgb, image->data, count * sizeof(uint16_t));
+            out->width = image->width;
+            out->height = image->height;
+            libraw_data_t &d = raw->imgdata;
+            snprintf(out->make, sizeof(out->make), "%s", d.idata.make);
+            snprintf(out->model, sizeof(out->model), "%s", d.idata.model);
+            snprintf(out->lens, sizeof(out->lens), "%s", d.lens.Lens);
+            out->iso = d.other.iso_speed;
+            out->shutter = d.other.shutter;
+            out->aperture = d.other.aperture;
+            out->focalLength = d.other.focal_len;
+        }
+    }
+    if (image) LibRaw::dcraw_clear_mem(image);
+    raw->recycle();
+    delete raw;
+    return result;
+}
+
+void ib_free_raw(IBRawImage *image) {
+    if (!image) return;
+    free(image->rgb);
+    image->rgb = nullptr;
+}
+
+}  // extern "C"
