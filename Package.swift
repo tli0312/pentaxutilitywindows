@@ -19,6 +19,8 @@ let libRawSettings: [CXXSetting] = [
     .define("NOMINMAX"),
 ]
 
+let testable: [SwiftSetting] = [.unsafeFlags(["-enable-testing"])]
+
 let package = Package(
     name: "PentaxUtilityWindows",
     products: [
@@ -27,9 +29,10 @@ let package = Package(
         .executable(name: "pentaxcli", targets: ["pentaxcli"]),
     ],
     targets: [
-        // From the Mac app, unchanged.
-        .target(name: "PTPKit", path: "upstream/Sources/PTPKit"),
-        .target(name: "ImageKit", dependencies: ["CryptoKit"], path: "upstream/Sources/ImageKit"),
+        // From the Mac app, unchanged. The Mac app's tests reach inside these
+        // two with @testable, so they are built for testing in release too.
+        .target(name: "PTPKit", path: "upstream/Sources/PTPKit", swiftSettings: testable),
+        .target(name: "ImageKit", dependencies: ["CryptoKit"], path: "upstream/Sources/ImageKit", swiftSettings: testable),
 
         // Apple's CryptoKit doesn't exist on Windows. This module of the same
         // name has the HMAC-SHA256 that ImageKit's body IDs use.

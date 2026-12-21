@@ -39,6 +39,7 @@ jobs:
           key: swiftpm-${{ runner.os }}-${{ hashFiles('Package.swift', 'upstream/ThirdParty/**') }}-${{ github.sha }}
           restore-keys: |
             swiftpm-${{ runner.os }}-${{ hashFiles('Package.swift', 'upstream/ThirdParty/**') }}-
+            swiftpm-${{ runner.os }}-
       # One step per module, each with its own time limit, so a module that
       # stalls the compiler shows by name.
       - name: Build LibRaw and the picture bridge
