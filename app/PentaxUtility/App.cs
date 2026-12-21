@@ -1,11 +1,21 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Markup;
+using Microsoft.UI.Xaml.XamlTypeInfo;
 using PentaxUtility.Core;
 
 namespace PentaxUtility;
 
-public sealed class App : Application
+/// The app. With no XAML files, nothing generates the type information that
+/// WinUI's control styles need, so the app hands out WinUI's own.
+public sealed class App : Application, IXamlMetadataProvider
 {
+    private readonly XamlControlsXamlMetaDataProvider _types = new();
+
+    public IXamlType GetXamlType(Type type) => _types.GetXamlType(type);
+    public IXamlType GetXamlType(string fullName) => _types.GetXamlType(fullName);
+    public XmlnsDefinition[] GetXmlnsDefinitions() => _types.GetXmlnsDefinitions();
+
     public static MainWindow? Main { get; private set; }
     public static string Version =>
         typeof(App).Assembly.GetName().Version is Version v ? $"{v.Major}.{v.Minor}.{v.Build}" : "1.0";

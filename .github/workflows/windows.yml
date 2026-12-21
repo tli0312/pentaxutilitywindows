@@ -21,6 +21,10 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Give files their commit times
+        run: python scripts/restore-mtimes.py
       - name: Install Swift
         uses: compnerd/gha-setup-swift@main
         with:
