@@ -104,7 +104,12 @@ public final class Session: CorePart {
     }
 
     nonisolated func makeLogClosure() -> @Sendable (String) -> Void {
-        { line in Task { @CoreActor in Session.shared.record(line) } }
+        // The shared engine's lines were written for the Mac; on Windows the
+        // computer is a PC.
+        { line in
+            let text = line.replacingOccurrences(of: " from the Mac", with: " from the PC")
+            Task { @CoreActor in Session.shared.record(text) }
+        }
     }
 
     // MARK: Lifecycle
@@ -292,7 +297,7 @@ public final class Session: CorePart {
             if stuck { receivers[.fineTune]?.downloadFailed() }
         case .diagnosticsReport(let text):
             lastReportURL = log.writeReport(text, prefix: "CameraCheck")
-            record("Camera check saved to \(lastReportURL?.path ?? "(not saved)")")
+            record("Camera check saved to \(lastReportURL?.displayPath ?? "(not saved)")")
             log.write("\n" + text)
             statusText = "Camera check saved"
         case .stopped(let reason):

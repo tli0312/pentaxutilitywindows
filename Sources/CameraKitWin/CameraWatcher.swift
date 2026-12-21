@@ -15,6 +15,15 @@ public struct PortableDevice: Sendable, Equatable {
 
     public var isRicoh: Bool { usbVendorID == PentaxModel.usbVendorID }
 
+    /// A memory card, card reader or drive, which Windows also lists as a
+    /// portable device, named by its volume label (often "K-1" on a card
+    /// formatted in the camera). Its path names the storage stack rather
+    /// than a USB camera.
+    public var isStorageVolume: Bool {
+        let p = path.uppercased()
+        return p.contains("STORAGE#VOLUME") || p.contains("USBSTOR") || p.contains("WPDBUSENUM") || p.contains("SCSI#")
+    }
+
     /// Whether this looks like a Pentax or Ricoh camera.
     public var isPentax: Bool {
         isRicoh || manufacturer.uppercased().contains("PENTAX") || manufacturer.uppercased().contains("RICOH")
@@ -124,7 +133,11 @@ public final class CameraWatcher: @unchecked Sendable {
             }
             if !reportedOthers.contains(device.path) {
                 reportedOthers.insert(device.path)
-                if device.isPentax {
+                if device.isStorageVolume {
+                    if PentaxModel.looksLikePentax(deviceName: device.name) {
+                        onEvent(.ignored("\"\(device.name)\" is a memory card or drive, not a camera connection, so it is left alone. A camera connected as a drive (USB set to MSC) can't be controlled: set its USB connection to PTP. Photos on the card can still be dropped on Camera Info, Hot Pixel Check, Sensor Dust Check and Camera Health Log."))
+                    }
+                } else if device.isPentax {
                     onEvent(.ignored(PentaxModel.ignoredDeviceNote(name: device.name, usbVendorID: device.usbVendorID)))
                 }
             }

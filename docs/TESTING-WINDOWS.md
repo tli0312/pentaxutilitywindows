@@ -141,6 +141,17 @@ Repeat parts 0 to 3 on a Windows 10 PC (version 1809 or later, 64-bit). The
 window looks a little plainer there (no rounded corners or Mica), which is
 expected.
 
+## First run with the K-1 (21 December, Windows 10)
+
+Tethered shooting in RAW+JPEG, the interval timer, Live View with the focus
+check, focus moves, Focus Stacking (several series, both directions), a Pixel
+Shift merge, Camera Info and setting the clock all worked, and the camera was
+picked up again after it went away. Fixed after it: a memory card named "K-1"
+was called a camera that can't connect; the clock line said "from the Mac".
+Still to look at: a 30 s dark frame arrived after the app had stopped waiting
+for it (the app knew the shutter as 1/60), so it was saved as an ordinary
+photo.
+
 ## What's known to be different from the Mac
 
 - The window is WinUI, so controls look like Windows controls; the layout,
