@@ -8,7 +8,12 @@
 
 import PackageDescription
 
+// The runner's Visual Studio STL can be newer than the clang that ships with
+// Swift; its version check is only a guard, so it is switched off.
+let stlMismatch: CXXSetting = .define("_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH")
+
 let libRawSettings: [CXXSetting] = [
+    stlMismatch,
     .define("LIBRAW_NODLL"),
     .define("_CRT_SECURE_NO_WARNINGS"),
     .define("NOMINMAX"),
