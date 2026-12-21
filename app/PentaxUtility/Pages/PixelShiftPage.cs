@@ -109,7 +109,8 @@ public sealed class PixelShiftPage : ToolPage
         _cancelBatch = U.Button("Stop", () => Send("pixelShift", "cancelBatch"));
         _changed.Foreground = U.Accent;
         var saving = U.V(8, U.Heading("Saving"), _autoMerge,
-            U.H(8, _mergeAgain, U.Button("Merge File…", ChooseFiles), _mergeFolder, _cancelBatch),
+            U.H(8, _mergeAgain, U.Button("Merge File…", ChooseFiles)),
+            U.H(8, _mergeFolder, _cancelBatch),
             _batch, _changed,
             U.Caption("Merged pictures are saved as 16-bit TIFF files in a Pixel Shift folder beside each RAW file, named like IMGP1234-pixelshift.tif. A K-1 picture is about 200 MB. Merging a file again replaces its TIFF."));
 
@@ -131,7 +132,6 @@ public sealed class PixelShiftPage : ToolPage
         body.Children.Add(side);
 
         _view.Padding = new Thickness(18);
-        _view.MinWidth = 760;
         _view.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         _view.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         _view.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });

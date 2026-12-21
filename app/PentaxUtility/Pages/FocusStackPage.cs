@@ -143,7 +143,6 @@ public sealed class FocusStackPage : ToolPage
         _tethered.Children.Add(side);
 
         _view.Padding = new Thickness(18);
-        _view.MinWidth = 760;
         _view.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         _view.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         _view.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
