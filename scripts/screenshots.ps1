@@ -22,7 +22,10 @@ foreach ($tool in $tools) {
     Write-Host "==SHOT $tool=="
     Write-Host ([Convert]::ToBase64String($stream.ToArray()))
     Write-Host "==END=="
-    if ($p.HasExited) { Write-Host "PentaxUtility quit on $tool with exit code $($p.ExitCode)" }
+    if ($p.HasExited) {
+        Write-Host "PentaxUtility quit on $tool with exit code $($p.ExitCode)"
+        Get-Content (Join-Path $env:LOCALAPPDATA 'PentaxUtility\Logs\startup.txt') -ErrorAction SilentlyContinue
+    }
     else { Stop-Process -Id $p.Id -Force; Start-Sleep -Seconds 1 }
 }
 $crash = Join-Path $env:LOCALAPPDATA 'PentaxUtility\Logs\crash.txt'

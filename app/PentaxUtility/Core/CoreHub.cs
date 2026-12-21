@@ -83,7 +83,13 @@ public sealed class CoreHub
     {
         var text = Marshal.PtrToStringUTF8(pointer);
         if (string.IsNullOrEmpty(text)) return;
-        _queue?.TryEnqueue(() => Dispatch(text));
+        _queue?.TryEnqueue(() =>
+        {
+            // An error in a screen's update must not close the app: WinUI
+            // ends the process on an exception left in a queued callback.
+            try { Dispatch(text); }
+            catch (Exception e) { Program.WriteCrash("While showing an update: " + e); }
+        });
     }
 
     private void Dispatch(string text)

@@ -41,7 +41,10 @@ public sealed class MainWindow : Window
     public MainWindow()
     {
         Title = "PentaxUtility";
-        AppWindow.Resize(new Windows.Graphics.SizeInt32(900, 820));
+        // As large as the Mac window's tools need, within the screen.
+        var work = Microsoft.UI.Windowing.DisplayArea.Primary.WorkArea;
+        int w = Math.Min(1120, (int)(work.Width * 0.92)), h = Math.Min(860, (int)(work.Height * 0.92));
+        AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(work.X + (work.Width - w) / 2, work.Y + (work.Height - h) / 2, w, h));
         var icon = Path.Combine(AppContext.BaseDirectory, "Assets", "PentaxUtility.ico");
         if (File.Exists(icon)) AppWindow.SetIcon(icon);
         SystemBackdrop = new Microsoft.UI.Xaml.Media.MicaBackdrop();
