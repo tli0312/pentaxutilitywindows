@@ -108,7 +108,7 @@ public sealed class TetherPage : ToolPage
         _header.Update(s);
         _problem.Update(s);
         var settings = s.Get("settings");
-        _folder.Text = settings.Str("folderPath") ?? "";
+        _folder.Text = Shell.Native(settings.Str("folderPath") ?? "");
         ToolTipService.SetToolTip(_folder, _folder.Text);
         var tethered = s.Bool("isTethered");
         var capture = s.Get("capture");

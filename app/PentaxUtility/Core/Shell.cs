@@ -8,9 +8,18 @@ namespace PentaxUtility.Core;
 
 public static class Shell
 {
+    /// The engine's paths can use forward slashes; File Explorer wants backslashes.
+    public static string Native(string path)
+    {
+        var p = path.Replace('/', '\\');
+        if (p.Length > 2 && p[0] == '\\' && p[2] == ':') p = p[1..];
+        return p;
+    }
+
     public static void Reveal(string? path)
     {
         if (string.IsNullOrEmpty(path)) return;
+        path = Native(path);
         try
         {
             if (File.Exists(path))
@@ -24,6 +33,7 @@ public static class Shell
     public static void Open(string? path)
     {
         if (string.IsNullOrEmpty(path)) return;
+        path = Native(path);
         try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); } catch { }
     }
 

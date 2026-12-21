@@ -4,6 +4,7 @@
 // zooms and goes full screen; this side says which file to show and makes a
 // picture it can draw for RAW files.
 
+import CameraKitWin
 import Foundation
 import ImageKit
 import ImagingBridge
@@ -285,7 +286,7 @@ public final class ViewerModel: CorePart {
     }
 
     private func placeholder() -> String {
-        let folder = folderURL.path
+        let folder = folderURL.displayPath
         switch folderStatus {
         case .scanning:
             return "Looking for photos in\n\(folder)"
@@ -330,7 +331,7 @@ public final class ViewerModel: CorePart {
         let index = currentIndex
         let shot = index.map { shots.shots[$0] }
         EventSink.shared.send("state", part: partName, value: State(
-            open: open, folder: folderURL.path, status: folderStatus.rawValue, count: shots.count, index: index,
+            open: open, folder: folderURL.displayPath, status: folderStatus.rawValue, count: shots.count, index: index,
             name: shot?.displayName(preferring: pairPreference), arrival: shot?.arrival,
             isOlder: index.map { $0 < shots.count - 1 } ?? false,
             placeholder: index == nil ? placeholder() : nil, message: loadError,

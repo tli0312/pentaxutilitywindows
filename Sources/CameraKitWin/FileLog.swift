@@ -94,13 +94,32 @@ public enum SystemInfo {
     /// Set by the app at start, from its own version.
     public static var appVersion: String = "dev"
 
+    /// "Windows 11 (build 26100)". Foundation's own description names the
+    /// wrong Windows for newer builds, so it is made from the build number.
+    public static var windowsName: String {
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        let name = v.majorVersion >= 10 && v.patchVersion >= 22000 ? "Windows 11" : "Windows \(v.majorVersion)"
+        return "\(name) (build \(v.patchVersion))"
+    }
+
     public static var summary: String {
-        let os = ProcessInfo.processInfo.operatingSystemVersionString
+        let os = windowsName
         #if arch(arm64)
         let arch = "arm64"
         #else
         let arch = "x86_64"
         #endif
         return "\(appName) for Windows \(appVersion), \(os), \(arch)"
+    }
+}
+
+extension URL {
+    /// The path as Windows shows it, with backslashes ("C:\\Users\\…"),
+    /// for logs and the window. Foundation's `path` uses forward slashes.
+    public var displayPath: String {
+        var p = path.replacingOccurrences(of: "/", with: "\\")
+        // "\\C:\\…" from a URL's leading slash
+        if p.count > 2, p.first == "\\", Array(p)[2] == ":" { p.removeFirst() }
+        return p
     }
 }

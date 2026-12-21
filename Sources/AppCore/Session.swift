@@ -113,8 +113,8 @@ public final class Session: CorePart {
         guard !started else { return }
         started = true
         record(SystemInfo.summary)
-        record("Save folder: \(settings.folderURL.path)")
-        record("Log file: \(log.url.path)")
+        record("Save folder: \(settings.folderURL.displayPath)")
+        record("Log file: \(log.url.displayPath)")
         for line in PortableDevices.usbReport().split(separator: "\n") { record(String(line)) }
         SideShot.allCases.forEach(clearSideShotFiles)
         let watcher = CameraWatcher { event in
@@ -648,7 +648,7 @@ public final class Session: CorePart {
         case "settings":
             let oldFolder = settings.values.folderPath
             settings.apply(args)
-            if settings.values.folderPath != oldFolder { record("Save folder: \(settings.values.folderPath)") }
+            if settings.values.folderPath != oldFolder { record("Save folder: \(settings.folderURL.displayPath)") }
             settingsChanged()
         case "record": if let line = args.string("line") { record(line) }
         default: record("Unknown session command \(action)")
