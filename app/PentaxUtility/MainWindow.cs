@@ -94,6 +94,12 @@ public sealed class MainWindow : Window
         foreach (var item in _nav.MenuItems.OfType<NavigationViewItem>())
             if (item.Tag is Tool x && x == tool) _nav.SelectedItem = item;
         Choose(tool);
+        // For the build's own screen check: `--measure <part> <file>` has a
+        // tool measure a photo at start, as if it had been dropped on it.
+        var args = Environment.GetCommandLineArgs();
+        var at = Array.IndexOf(args, "--measure");
+        if (at >= 0 && at + 2 < args.Length)
+            CoreHub.Shared.Send(args[at + 1], "measure", new { path = args[at + 2] });
     }
 
     private void Choose(Tool tool)

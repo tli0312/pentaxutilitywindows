@@ -28,5 +28,40 @@ foreach ($tool in $tools) {
     }
     else { Stop-Process -Id $p.Id -Force; Start-Sleep -Seconds 1 }
 }
+# Two tools with results: a made-up dark frame with bright pixels on Hot Pixel
+# Check, and a made-up grey sky with soft dark spots on Sensor Dust Check.
+function New-TestPhoto([string]$path, [bool]$dark) {
+    $b = New-Object System.Drawing.Bitmap 3000, 2000
+    $g = [System.Drawing.Graphics]::FromImage($b)
+    $g.Clear($(if ($dark) { [System.Drawing.Color]::FromArgb(6, 6, 6) } else { [System.Drawing.Color]::FromArgb(170, 170, 170) }))
+    $r = New-Object System.Random 7
+    if ($dark) {
+        for ($i = 0; $i -lt 60; $i++) { $b.SetPixel($r.Next(3000), $r.Next(2000), [System.Drawing.Color]::White) }
+    } else {
+        for ($i = 0; $i -lt 6; $i++) {
+            $x = $r.Next(200, 2800); $y = $r.Next(200, 1800)
+            $brush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(70, 40, 40, 40))
+            $g.FillEllipse($brush, $x, $y, 40, 40)
+        }
+    }
+    $b.Save($path, [System.Drawing.Imaging.ImageFormat]::Jpeg)
+}
+$tests = @(@{ tool = 'HotPixels'; part = 'hotPixels'; dark = $true }, @{ tool = 'DustCheck'; part = 'dustCheck'; dark = $false })
+foreach ($t in $tests) {
+    $photo = Join-Path $env:TEMP "$($t.tool)-test.jpg"
+    New-TestPhoto $photo $t.dark
+    @{ selectedTool = $t.tool } | ConvertTo-Json | Set-Content $prefs
+    $p = Start-Process -FilePath (Resolve-Path $App) -ArgumentList '--measure', $t.part, "`"$photo`"" -PassThru
+    Start-Sleep -Seconds 14
+    $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+    [System.Drawing.Graphics]::FromImage($bitmap).CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+    $stream = New-Object System.IO.MemoryStream
+    $bitmap.Save($stream, $codec, $quality)
+    Write-Host "==SHOT $($t.tool)Result=="
+    Write-Host ([Convert]::ToBase64String($stream.ToArray()))
+    Write-Host "==END=="
+    if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force; Start-Sleep -Seconds 1 }
+}
 $crash = Join-Path $env:LOCALAPPDATA 'PentaxUtility\Logs\crash.txt'
 if (Test-Path $crash) { Write-Host '---- crash.txt'; Get-Content $crash; throw 'The app reported an error on a tool' }
