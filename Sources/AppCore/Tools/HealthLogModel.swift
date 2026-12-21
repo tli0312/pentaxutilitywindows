@@ -321,7 +321,16 @@ extension HealthLogModel {
         let owner: String
     }
 
+    struct SummaryRow: Encodable {
+        let title: String
+        let value: String?
+        /// The note beside the value, or what to do when there is no value.
+        let note: String
+    }
+
     struct State: Encodable {
+        let name: String
+        let summary: [SummaryRow]
         let bodies: [BodyItem]
         let selectedKey: String?
         let connectedKey: String?
@@ -331,6 +340,85 @@ extension HealthLogModel {
         let readingPhoto: String?
         let canReadCamera: Bool
         let folder: String
+    }
+
+    /// As the Mac's HealthLogTool.connectsOverUSB.
+    static func connectsOverUSB(_ rows: [HealthEntry]) -> Bool {
+        if rows.contains(where: { $0.source == .connection || $0.source == .cameraInfo }) { return true }
+        let named = rows.filter { !$0.model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && $0.model != "Unknown camera" }
+        return named.isEmpty || named.contains { PentaxModel.connectsOverUSB(model: $0.model) }
+    }
+
+    static func dateText(_ date: Date) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US")
+        f.dateStyle = .medium
+        f.timeStyle = .short
+        return f.string(from: date)
+    }
+
+    static func dayText(_ date: Date) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US")
+        f.dateStyle = .medium
+        f.timeStyle = .none
+        return f.string(from: date)
+    }
+
+    static func when<Value: Sendable & Equatable>(_ reading: HealthReading<Value>) -> String {
+        "From \(reading.source.title), \(dateText(reading.date))"
+    }
+
+    static func grouped(_ n: Int) -> String { SessionState.grouped(n) }
+
+    /// The summary as the Mac's HealthLogTool.summarySection words it.
+    static func summaryRows(_ s: HealthSummary, overUSB: Bool, cameraConnected: Bool) -> [SummaryRow] {
+        var rows: [SummaryRow] = []
+        var shutterNote = ""
+        if let reading = s.shutterCount {
+            shutterNote = when(reading)
+            if let shots = s.shotsSinceFirst, let first = s.firstShutterCount {
+                shutterNote += ". \(HealthLog.shots(shots)) since the count of \(grouped(first.value))"
+            }
+        }
+        rows.append(SummaryRow(title: "Shutter count", value: s.shutterCount.map { grouped($0.value) },
+                               note: s.shutterCount == nil
+                                   ? (overUSB ? "Not read yet. Take a photo while the camera is connected, or add a photo below." : "Not read yet. Add a photo below.")
+                                   : shutterNote))
+        var tempNote = "Not read yet. It comes from the same photos as the shutter count."
+        if let reading = s.temperature {
+            tempNote = when(reading)
+            if let warm = s.warmest, warm.value > reading.value {
+                tempNote += ". Warmest so far \(warm.value) °C, \(dayText(warm.date))"
+            }
+        }
+        rows.append(SummaryRow(title: "Temperature", value: s.temperature.map { "\($0.value) °C" }, note: tempNote))
+        rows.append(SummaryRow(title: "Firmware", value: s.firmware?.value,
+                               note: s.firmware.map { when($0) } ?? (overUSB
+                                   ? "Not read yet. It is noted when the camera connects."
+                                   : "Not available. This app can't connect to this body over USB, which is where the firmware is read.")))
+        rows.append(SummaryRow(title: "Battery level", value: s.batteryPercent.map { "\($0.value)%" },
+                               note: s.batteryPercent.map { when($0) + ", as the camera reports it over USB" } ?? (!overUSB
+                                   ? "Not available. This app can't connect to this body over USB, which is where the battery level is read."
+                                   : !cameraConnected
+                                   ? "Not read yet. Connect the camera and press Read Camera Now."
+                                   : "Not read yet. Press Read Camera Now.")))
+        rows.append(SummaryRow(title: "Battery health", value: "Not available",
+                               note: "The camera doesn't report battery wear or charge cycles over USB, so this isn't guessed. The camera's own battery menu or the charger is the place to check."))
+        var hotNote = "Run a Hot Pixel Check to add it."
+        if let reading = s.hotPixels {
+            hotNote = when(reading)
+            if let before = s.previousHotPixels { hotNote += ". \(before.value) at the check before" }
+        }
+        rows.append(SummaryRow(title: "Hot pixels", value: s.hotPixels.map { grouped($0.value) }, note: hotNote))
+        var dustNote = "Run a Sensor Dust Check to add it."
+        if let reading = s.dustSpots {
+            dustNote = when(reading)
+            if let dark = s.darkDustSpots, dark > 0 { dustNote += ". \(dark) dark" }
+            if let before = s.previousDustSpots { dustNote += ". \(before.value) at the check before" }
+        }
+        rows.append(SummaryRow(title: "Sensor dust", value: s.dustSpots.map { "\($0.value) spots" }, note: dustNote))
+        return rows
     }
 
     private var hotRecords: [HotPixelRecord] { hotPixelModel?.allRecords ?? [] }
@@ -356,7 +444,7 @@ extension HealthLogModel {
                 exportCSV(rows(for: args.string("key"), hotPixels: hotRecords, dust: dustRecords), to: url)
             }
         case "setOlderHistoryOwner":
-            if let id = args.string("id"), let model = args.string("model") {
+            if let id = args.string("id"), let model = args.string("model") ?? directory.body(id)?.model {
                 session?.bodies.setOlderHistoryOwner(id, model: model)
                 publish()
             }
@@ -397,8 +485,11 @@ extension HealthLogModel {
                 item(directory.groupKey(model: b.model, bodyID: b.id), directory.name(model: b.model, bodyID: b.id))
             }, owner: choice.owner)
         }
+        let name = list.first { $0.key == key }?.name ?? "Camera"
+        let summary = Self.summaryRows(HealthLog.summary(shown), overUSB: Self.connectsOverUSB(shown),
+                                       cameraConnected: session?.camera != nil)
         EventSink.shared.send("state", part: partName, value: State(
-            bodies: items, selectedKey: key, connectedKey: connectedKey(), rows: rowItems, olderHistory: older,
+            name: name, summary: summary, bodies: items, selectedKey: key, connectedKey: connectedKey(), rows: rowItems, olderHistory: older,
             message: message, readingPhoto: readingPhoto, canReadCamera: session?.camera != nil,
             folder: Self.folder.path))
     }

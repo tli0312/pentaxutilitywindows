@@ -664,6 +664,48 @@ public final class Session: CorePart {
 
 /// The session as the app sees it.
 struct SessionState: Encodable {
+    /// As the Mac's CameraInfoTool.cardLines.
+    static func cardLines(_ info: CameraInfoReport) -> [String] {
+        guard info.storageReadable else { return ["The camera didn't say"] }
+        var lines = info.storages.map { card -> String in
+            let name = card.storageDescription.isEmpty ? "Slot \(card.slot)" : card.storageDescription
+            var line = "\(name): \(fileSize(card.freeBytes)) free of \(fileSize(card.maxCapacity))"
+            switch card.photosLeft(typicalPhotoBytes: info.knownModel?.typicalRawBytes) {
+            case .camera(let count):
+                line += ", about \(grouped(count)) more photos"
+            case .estimate(let count):
+                line += ", roughly \(grouped(count)) more RAW photos (estimated from the free space)"
+            case nil:
+                break
+            }
+            if card.isReadOnly { line += ", locked" }
+            return line
+        }
+        if info.emptySlots > 0 { lines.append(info.emptySlots == 1 ? "1 empty slot" : "\(info.emptySlots) empty slots") }
+        return lines.isEmpty ? ["No card"] : lines
+    }
+
+    /// Sizes as the Mac's ByteCountFormatter writes them for files (1000-based).
+    static func fileSize(_ bytes: UInt64) -> String {
+        let units = ["bytes", "KB", "MB", "GB", "TB"]
+        var value = Double(bytes)
+        var unit = 0
+        while value >= 1000 && unit < units.count - 1 { value /= 1000; unit += 1 }
+        if unit == 0 { return "\(bytes) bytes" }
+        let text = value >= 100 ? String(format: "%.0f", value) : String(format: "%.1f", value)
+        return text.replacingOccurrences(of: ".0", with: "") + " " + units[unit]
+    }
+
+    static func grouped(_ n: Int) -> String {
+        let digits = String(n)
+        var out = ""
+        for (i, ch) in digits.reversed().enumerated() {
+            if i > 0 && i % 3 == 0 { out.append(",") }
+            out.append(ch)
+        }
+        return String(out.reversed())
+    }
+
     struct Camera: Encodable {
         let displayName: String
         let deviceModel: String
@@ -714,6 +756,7 @@ struct SessionState: Encodable {
         let operationCount: Int
         let propertyCount: Int
         let knownModel: String?
+        let knownModelTested: Bool
         let vendorMode: Bool
         let batteryPercent: Int?
         let batteryCurrent: Int64?
@@ -723,6 +766,8 @@ struct SessionState: Encodable {
         let emptySlots: Int
         let storageReadable: Bool
         let readAt: Date
+        /// The memory cards, one line each, as the Mac's Camera Info shows them.
+        let cardLines: [String]
     }
 
     struct Storage: Encodable {
@@ -799,11 +844,12 @@ struct SessionState: Encodable {
         cameraInfo = s.cameraInfo.map { r in
             Info(manufacturer: r.manufacturer, model: r.model, firmware: r.firmware, vendorExtension: r.vendorExtension,
                  operationCount: r.operationCount, propertyCount: r.propertyCount, knownModel: r.knownModel?.name,
-                 vendorMode: r.vendorMode, batteryPercent: r.battery?.percent, batteryCurrent: r.battery?.current,
+                 knownModelTested: r.knownModel?.testedWithPentaxTether ?? false, vendorMode: r.vendorMode, batteryPercent: r.battery?.percent, batteryCurrent: r.battery?.current,
                  batteryMinimum: r.battery?.minimum, batteryMaximum: r.battery?.maximum,
                  storages: r.storages.map { Storage(id: $0.id, description: $0.storageDescription, maxCapacity: $0.maxCapacity,
                                                     freeBytes: $0.freeBytes, freeImages: $0.freeImages) },
-                 emptySlots: r.emptySlots, storageReadable: r.storageReadable, readAt: r.readAt)
+                 emptySlots: r.emptySlots, storageReadable: r.storageReadable, readAt: r.readAt,
+                 cardLines: SessionState.cardLines(r))
         }
         readingCameraInfo = s.readingCameraInfo
         clock = s.clock.map {

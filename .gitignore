@@ -19,3 +19,7 @@ dist/
 # OS
 .DS_Store
 Thumbs.db
+
+# Bundled into the app by the build
+app/PentaxUtility/native/
+out/

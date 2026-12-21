@@ -3,6 +3,7 @@ name: Windows build
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -14,10 +15,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  engine:
-    name: Swift engine and tests
+  build:
+    name: Engine, tests and app
     runs-on: windows-latest
-    timeout-minutes: 75
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Install Swift
@@ -36,7 +37,48 @@ jobs:
           key: swiftpm-${{ runner.os }}-${{ hashFiles('Package.swift', 'upstream/ThirdParty/**') }}-${{ github.sha }}
           restore-keys: |
             swiftpm-${{ runner.os }}-${{ hashFiles('Package.swift', 'upstream/ThirdParty/**') }}-
-      - name: Build
+      - name: Build the engine
         run: swift build -c release
       - name: Run the Mac app's tests
         run: swift run -c release RunTests
+
+      # PentaxCore.dll, the Swift runtime and the C++ runtime go beside the
+      # app, so it runs on a PC with nothing else installed.
+      - name: Collect native files
+        shell: pwsh
+        run: ./scripts/collect-native.ps1
+      - name: Check the native files load on their own
+        shell: pwsh
+        run: |
+          $env:PATH = "C:\Windows\System32;C:\Windows"
+          & app\PentaxUtility\native\pentaxcli.exe version
+          if ($LASTEXITCODE -ne 0) { throw "pentaxcli couldn't start with only the bundled DLLs" }
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build the app
+        run: dotnet publish app/PentaxUtility/PentaxUtility.csproj -c Release -r win-x64 --self-contained -p:Platform=x64 -o out/PentaxUtility
+      - name: Check the app folder
+        shell: pwsh
+        run: |
+          foreach ($f in 'PentaxUtility.exe', 'PentaxCore.dll', 'swiftCore.dll', 'Microsoft.WindowsAppRuntime.dll') {
+            if (-not (Test-Path "out/PentaxUtility/$f")) { throw "$f is missing from the app folder" }
+          }
+          Remove-Item out/PentaxUtility/pentaxcli.exe -ErrorAction SilentlyContinue
+          Copy-Item app/PentaxUtility/native/pentaxcli.exe out/PentaxUtility/
+          Copy-Item LICENSE out/PentaxUtility/LICENSE.txt
+          Copy-Item docs/THIRD-PARTY.md out/PentaxUtility/THIRD-PARTY.md
+          New-Item -ItemType Directory -Force out/PentaxUtility/Licenses | Out-Null
+          Copy-Item upstream/ThirdParty/LibRaw/LICENSE.LGPL out/PentaxUtility/Licenses/LibRaw-LICENSE.LGPL.txt
+          Copy-Item upstream/ThirdParty/LibRaw/COPYRIGHT out/PentaxUtility/Licenses/LibRaw-COPYRIGHT.txt
+      - name: Make the installer
+        shell: pwsh
+        run: ./scripts/make-installer.ps1 -Source out/PentaxUtility -Output out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PentaxUtility-windows-${{ github.sha }}
+          path: |
+            out/PentaxUtility-*-Setup.exe
+            out/PentaxUtility-*-Windows.zip
+          if-no-files-found: error

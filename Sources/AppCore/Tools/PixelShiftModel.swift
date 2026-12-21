@@ -244,6 +244,7 @@ extension PixelShiftModel {
         let message: String?
         let details: String?
         let settingsChanged: Bool
+        let savedWithoutMotion: Bool
         let libRaw: String
     }
 
@@ -273,6 +274,6 @@ extension PixelShiftModel {
             exposure: settings.exposure, autoMerge: autoMerge, showMotion: showMotion, previewPath: previewPath,
             lastSource: lastSource?.path, lastOutput: lastOutput?.path, working: working, batchTotal: batchTotal,
             batchDone: batchDone, busy: isBusy, message: message, details: details, settingsChanged: settingsChanged,
-            libRaw: PixelShiftMerger.libRawVersion))
+            savedWithoutMotion: savedWith?.motion == .off, libRaw: PixelShiftMerger.libRawVersion))
     }
 }

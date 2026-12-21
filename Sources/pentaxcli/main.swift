@@ -5,12 +5,15 @@
 //   pentaxcli usb           Ricoh USB devices and their drivers
 //   pentaxcli info          opens the first Pentax and reads its details,
 //                           vendor mode and shooting conditions
+//   pentaxcli version       the engine and LibRaw versions (the build checks
+//                           with it that the bundled DLLs load)
 //
 // It never prints serial numbers or device paths.
 
 import Foundation
 import PTPKit
 import CameraKitWin
+import AppCore
 
 func line(_ s: String) { print(s); fflush(stdout) }
 
@@ -58,7 +61,8 @@ do {
     case "list": try list()
     case "usb": line(PortableDevices.usbReport())
     case "info": try await info()
-    default: line("Usage: pentaxcli list | usb | info")
+    case "version": line(CoreInfo.engineVersion); line("LibRaw " + CoreInfo.libRawVersion)
+    default: line("Usage: pentaxcli list | usb | info | version")
     }
 } catch {
     line("Error: \(error)")
