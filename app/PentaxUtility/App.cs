@@ -22,17 +22,30 @@ public sealed class App : Application, IXamlMetadataProvider
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        Resources.MergedDictionaries.Add(new XamlControlsResources());
         UnhandledException += (_, e) =>
         {
-            CoreHub.Shared.Send("session", "record", new { line = "App error: " + e.Message });
             Program.WriteCrash(e.Exception?.ToString() ?? e.Message);
+            try { CoreHub.Shared.Send("session", "record", new { line = "App error: " + e.Message }); } catch { }
             e.Handled = true;
         };
-        var window = new MainWindow();
-        Main = window;
-        CoreHub.Shared.Start(window.DispatcherQueue, Version);
-        window.Activate();
-        window.Started();
+        try
+        {
+            Program.Mark("launched");
+            Resources.MergedDictionaries.Add(new XamlControlsResources());
+            Program.Mark("control styles loaded");
+            var window = new MainWindow();
+            Main = window;
+            Program.Mark("window made");
+            CoreHub.Shared.Start(window.DispatcherQueue, Version);
+            Program.Mark("engine started");
+            window.Activate();
+            window.Started();
+            Program.Mark("window shown");
+        }
+        catch (Exception e)
+        {
+            Program.WriteCrash(e.ToString());
+            throw;
+        }
     }
 }
