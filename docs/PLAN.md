@@ -124,6 +124,23 @@ Testing plan:
 - **Code signing:** the beta ships unsigned, with no paid signing, to keep costs low. Windows SmartScreen shows "Windows protected your PC" and users press More info, then Run anyway, much like the Mac's Open Anyway, and the Windows README explains this. If signing is wanted later, SignPath offers free signing for open-source projects once the repo is public.
 - **Licences:** the app stays GPLv3. LibRaw (LGPL 2.1), the Swift runtime and swift-crypto (Apache 2.0), the Windows App SDK and .NET (MIT), and the chart library (MIT) are compatible and get credited in About and in a `Licenses` folder.
 
+## What the ASCOM driver and Ricoh's SDK tell us
+
+A forum post pointed to two Windows projects on 21 December 2026. Both support keeping PentaxUtility's own USB layer on Windows' built-in driver, and neither should be shipped with the app.
+
+- **[ASCOM Pentax driver](https://github.com/richromano/ASCOMPentaxCameraDriver)** (Richard Romano, commit e624da7, October 2026): an astronomy camera and focuser driver in C# built on Ricoh's SDK and LibRaw. Its README asks only for PTP mode and the camera showing as a Camera in Explorer, with no driver installed, which matches our WPD approach. Milestone 1's PentaxProbe test is still needed, because it checks the exact vendor commands our engine sends.
+- **Licence:** the ASCOM driver is CC BY-SA 3.0, which isn't compatible with GPLv3, so we take what it learned and none of its code.
+- **[RICOH Camera USB SDK for .NET](https://ricohapi.github.io/docs/camera-usb-sdk-dotnet/):** a closed .NET Framework 4.5 library released in 2018. Its overview lists the K-1 Mark II, KP, K-1 and 645Z and offers higher-level calls that hide the raw commands our tools rely on. Shipping it in a GPLv3 app would go against the Mac README's statement that nothing from Ricoh's closed SDK is included. **Not checked:** [Ricoh's downloads page](https://ricohapi.github.io/downloads/) didn't open, so the SDK's licence terms, redistribution rules, current version and current camera list are unknown.
+
+Lessons to carry into the engine and TESTING-WINDOWS:
+
+- The ASCOM driver runs the K-70 and KF only by saving each photo to the card, with no live view or focus.
+- It starts, stops and starts live view again when it connects, then waits 1 s after changing settings.
+- Changing capture settings through the SDK fails unless the camera saves to a single SD card.
+- The SDK can capture without writing to the card. PentaxUtility keeps every photo on the card, so this is only noted.
+- It treats a negative SDK focus value as moving toward infinity. That's a lead for the focus direction docs/PROTOCOL.md leaves open, not a confirmed fact for the raw 0x9016 and 0x9017 commands.
+- Ricoh's [known issues](https://ricohapi.github.io/docs/camera-usb-sdk-cpp/known-issues) say autofocus and capture commands can answer OK without doing anything, rapid shots can freeze or restart the camera, slot 2 isn't used when slot 1 is full, and connecting in movie mode misbehaves. The Mac engine already retakes a shot that brings no photo; the Windows tests should cover the rest.
+
 ## Risks and open questions for Tong
 
 Risks:
