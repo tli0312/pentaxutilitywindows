@@ -29,15 +29,47 @@ jobs:
       - name: Swift version
         run: swift --version
       # LibRaw's C++ takes most of a clean build, so the build folder is kept
-      # between runs. A changed Package.swift or LibRaw starts it afresh.
+      # between runs, even when a later step fails. A changed Package.swift or
+      # LibRaw starts it afresh.
       - name: Restore build folder
-        uses: actions/cache@v4
+        id: cache
+        uses: actions/cache/restore@v4
         with:
           path: .build
           key: swiftpm-${{ runner.os }}-${{ hashFiles('Package.swift', 'upstream/ThirdParty/**') }}-${{ github.sha }}
           restore-keys: |
             swiftpm-${{ runner.os }}-${{ hashFiles('Package.swift', 'upstream/ThirdParty/**') }}-
-      - name: Build the engine
+      # One step per module, each with its own time limit, so a module that
+      # stalls the compiler shows by name.
+      - name: Build LibRaw and the picture bridge
+        timeout-minutes: 30
+        run: |
+          swift build -c release --target LibRawBridge
+          swift build -c release --target ImagingBridge
+      - name: Build PTPKit and ImageKit (the Mac code)
+        timeout-minutes: 20
+        run: |
+          swift build -c release --target PTPKit
+          swift build -c release --target ImageKit
+      - name: Build ToolKit
+        timeout-minutes: 15
+        run: swift build -c release --target ToolKit
+      - name: Build the camera connection
+        timeout-minutes: 15
+        run: |
+          swift build -c release --target WPDBridge
+          swift build -c release --target CameraKitWin
+      - name: Build AppCore
+        timeout-minutes: 25
+        run: swift build -c release --target AppCore
+      - name: Save build folder
+        if: always() && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .build
+          key: swiftpm-${{ runner.os }}-${{ hashFiles('Package.swift', 'upstream/ThirdParty/**') }}-${{ github.sha }}
+      - name: Build PentaxCore.dll, pentaxcli and the tests
+        timeout-minutes: 25
         run: swift build -c release
       - name: Run the Mac app's tests
         run: swift run -c release RunTests
