@@ -103,7 +103,8 @@ public final class StarFocusModel: CorePart, SideShotReceiver {
     nonisolated static let sweepRange = 5...21
     nonisolated static let maxReadings = 400
 
-    init() {
+    init(session: Session) {
+        self.session = session
         let d = Defaults.standard
         source = Source(rawValue: d.string(forKey: "starSource") ?? "") ?? .liveView
         stepSize = min(Self.stepRange.upperBound, max(1, d.object(forKey: "starStepSize") as? Int ?? 2))

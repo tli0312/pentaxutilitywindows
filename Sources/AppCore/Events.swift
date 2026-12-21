@@ -38,17 +38,18 @@ public final class EventSink: @unchecked Sendable {
 
     /// {"event": name, "part": part, "value": value}
     public func send<T: Encodable>(_ event: String, part: String? = nil, value: T) {
-        struct Envelope<V: Encodable>: Encodable {
-            let event: String
-            let part: String?
-            let value: V
-        }
-        guard let data = try? encoder.encode(Envelope(event: event, part: part, value: value)),
+        guard let data = try? encoder.encode(EventEnvelope(event: event, part: part, value: value)),
               let text = String(data: data, encoding: .utf8) else { return }
         send(json: text)
     }
 
     public func log(_ line: String) { send("log", value: line) }
+}
+
+private struct EventEnvelope<V: Encodable>: Encodable {
+    let event: String
+    let part: String?
+    let value: V
 }
 
 /// The arguments of a command, from JSON.

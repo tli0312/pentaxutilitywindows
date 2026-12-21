@@ -1,5 +1,6 @@
 // Sensor Dust Check, ported from the Mac's Tools/DustCheck/DustCheckModel.swift.
 
+import CameraKitWin
 import Foundation
 import ImageKit
 import PTPKit
@@ -12,7 +13,7 @@ private let dustCheckRendering = RawRendering.linear
 /// One saved dust check. Kept on this Mac only, without the camera's serial
 /// number; the body ID is a salted hash of it.
 public struct DustCheckRecord: Codable, Identifiable, Sendable, Equatable {
-    var id: String { fileStem }
+    public var id: String { fileStem }
     var fileStem: String
     var date: Date
     var model: String
