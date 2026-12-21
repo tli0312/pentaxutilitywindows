@@ -112,8 +112,15 @@ jobs:
           foreach ($f in 'PentaxUtility.exe', 'PentaxCore.dll', 'swiftCore.dll', 'Microsoft.WindowsAppRuntime.dll') {
             if (-not (Test-Path "out/PentaxUtility/$f")) { throw "$f is missing from the app folder" }
           }
-          # WinUI's control styles: PentaxUtility.pri (or resources.pri).
-          if (-not (Get-ChildItem out/PentaxUtility -Filter *.pri)) { throw "No .pri file in the app folder" }
+          # WinUI's control styles live in the app's own PentaxUtility.pri. If
+          # the publish step left it in the build folder, bring it over.
+          Get-ChildItem app/PentaxUtility/bin, app/PentaxUtility/obj -Recurse -Filter *.pri | ForEach-Object { "{0} {1:N0}" -f $_.FullName, $_.Length }
+          if (-not (Test-Path out/PentaxUtility/PentaxUtility.pri) -and -not (Test-Path out/PentaxUtility/resources.pri)) {
+            $pri = Get-ChildItem app/PentaxUtility/bin -Recurse -Include PentaxUtility.pri, resources.pri | Sort-Object Length -Descending | Select-Object -First 1
+            if (-not $pri) { throw "The build made no PentaxUtility.pri" }
+            Copy-Item $pri.FullName out/PentaxUtility/PentaxUtility.pri
+            Write-Host "Copied $($pri.FullName)"
+          }
           Remove-Item out/PentaxUtility/pentaxcli.exe -ErrorAction SilentlyContinue
           Copy-Item app/PentaxUtility/native/pentaxcli.exe out/PentaxUtility/
           Copy-Item LICENSE out/PentaxUtility/LICENSE.txt

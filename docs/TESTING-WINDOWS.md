@@ -31,7 +31,11 @@ say which step, with the time.
 ## 1. The camera connects
 
 This is the part the whole port rests on: Windows' own camera driver has to
-pass Pentax's own USB commands through.
+pass Pentax's own USB commands through. PentaxProbe showed on 21 December
+that it does with a K-1 (firmware 2.41) on Windows 10 22H2: control mode,
+the status block, live view at about 14 frames a second, a shot and a
+RAW+JPEG download at 8.5 to 9.8 MB/s all worked, though the driver lists only
+one vendor command (0x9001). The KP and K-3 Mark III are still untried.
 
 1. Set the camera's USB connection to PTP (on the K-1 and KP: Setup menu >
    USB Connection > PTP; the K-3 Mark III uses PTP always). Turn it on and
