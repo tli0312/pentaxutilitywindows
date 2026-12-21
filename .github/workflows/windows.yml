@@ -104,9 +104,12 @@ jobs:
       - name: Check the app folder
         shell: pwsh
         run: |
-          foreach ($f in 'PentaxUtility.exe', 'PentaxCore.dll', 'swiftCore.dll', 'Microsoft.WindowsAppRuntime.dll', 'resources.pri') {
+          Get-ChildItem out/PentaxUtility -File | Sort-Object Name | ForEach-Object { '{0,-56} {1,12:N0}' -f $_.Name, $_.Length }
+          foreach ($f in 'PentaxUtility.exe', 'PentaxCore.dll', 'swiftCore.dll', 'Microsoft.WindowsAppRuntime.dll') {
             if (-not (Test-Path "out/PentaxUtility/$f")) { throw "$f is missing from the app folder" }
           }
+          # WinUI's control styles: PentaxUtility.pri (or resources.pri).
+          if (-not (Get-ChildItem out/PentaxUtility -Filter *.pri)) { throw "No .pri file in the app folder" }
           Remove-Item out/PentaxUtility/pentaxcli.exe -ErrorAction SilentlyContinue
           Copy-Item app/PentaxUtility/native/pentaxcli.exe out/PentaxUtility/
           Copy-Item LICENSE out/PentaxUtility/LICENSE.txt
