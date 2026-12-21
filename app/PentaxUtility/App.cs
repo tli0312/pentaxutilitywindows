@@ -16,6 +16,7 @@ public sealed class App : Application
         UnhandledException += (_, e) =>
         {
             CoreHub.Shared.Send("session", "record", new { line = "App error: " + e.Message });
+            Program.WriteCrash(e.Exception?.ToString() ?? e.Message);
             e.Handled = true;
         };
         var window = new MainWindow();

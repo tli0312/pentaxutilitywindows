@@ -117,6 +117,15 @@ jobs:
           New-Item -ItemType Directory -Force out/PentaxUtility/Licenses | Out-Null
           Copy-Item upstream/ThirdParty/LibRaw/LICENSE.LGPL out/PentaxUtility/Licenses/LibRaw-LICENSE.LGPL.txt
           Copy-Item upstream/ThirdParty/LibRaw/COPYRIGHT out/PentaxUtility/Licenses/LibRaw-COPYRIGHT.txt
+      - name: Start the app once
+        shell: pwsh
+        run: ./scripts/smoke-test.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-test-screen
+          path: out/smoke-test.png
+          if-no-files-found: ignore
       - name: Make the installer
         shell: pwsh
         run: ./scripts/make-installer.ps1 -Source out/PentaxUtility -Output out
