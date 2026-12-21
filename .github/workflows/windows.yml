@@ -90,12 +90,21 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
+      # Visual Studio's MSBuild, because the Windows App SDK's resource step
+      # (resources.pri, which WinUI's controls need) uses tasks that only
+      # ship with Visual Studio.
+      - uses: microsoft/setup-msbuild@v2
       - name: Build the app
-        run: dotnet publish app/PentaxUtility/PentaxUtility.csproj -c Release -r win-x64 --self-contained -p:Platform=x64 -o out/PentaxUtility
+        shell: pwsh
+        run: |
+          msbuild app/PentaxUtility/PentaxUtility.csproj /restore /t:Publish /v:minimal /nologo `
+            /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64 /p:SelfContained=true `
+            "/p:PublishDir=$PWD/out/PentaxUtility/"
+          if ($LASTEXITCODE -ne 0) { throw "The app build failed" }
       - name: Check the app folder
         shell: pwsh
         run: |
-          foreach ($f in 'PentaxUtility.exe', 'PentaxCore.dll', 'swiftCore.dll', 'Microsoft.WindowsAppRuntime.dll') {
+          foreach ($f in 'PentaxUtility.exe', 'PentaxCore.dll', 'swiftCore.dll', 'Microsoft.WindowsAppRuntime.dll', 'resources.pri') {
             if (-not (Test-Path "out/PentaxUtility/$f")) { throw "$f is missing from the app folder" }
           }
           Remove-Item out/PentaxUtility/pentaxcli.exe -ErrorAction SilentlyContinue
