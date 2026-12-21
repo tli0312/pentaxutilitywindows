@@ -28,6 +28,7 @@ public sealed class LiveViewPage : ToolPage
     private readonly CheckBox _peaking;
     private readonly ComboBox _peakingLevel = new() { ItemsSource = new[] { "Low", "Medium", "High" } };
     private readonly CheckBox _histogram;
+    private readonly StackPanel _peakingRow;
     private readonly FittedPicture _picture = new() { MinHeight = 300 };
     private readonly Image _peakingImage = new() { Stretch = Stretch.Fill };
     private readonly StackPanel _placeholder = U.V(10);
@@ -75,8 +76,9 @@ public sealed class LiveViewPage : ToolPage
         };
         _peaking = U.Check("Focus peaking", false, v => SessionInfo.Set(new { liveViewPeaking = v }));
         _peakingLevel.SelectionChanged += (_, _) => { if (!_updating && _peakingLevel.SelectedIndex >= 0) SessionInfo.Set(new { liveViewPeakingLevel = _peakingLevel.SelectedIndex }); };
+        _peakingRow = U.H(6, U.Text("Sensitivity", 13), _peakingLevel);
         _histogram = U.Check("Histogram", true, v => SessionInfo.Set(new { liveViewHistogram = v }));
-        var options = U.H(14, U.Text("Grid", 13), _grid, _peaking, U.H(6, U.Text("Sensitivity", 13), _peakingLevel), _histogram);
+        var options = U.H(14, U.Text("Grid", 13), _grid, _peaking, _peakingRow, _histogram);
 
         // The picture, its peaking overlay, the grid and the focus point.
         var frameGrid = (Grid)_picture.Children[0];
@@ -255,7 +257,7 @@ public sealed class LiveViewPage : ToolPage
             var peaking = settings.Bool("liveViewPeaking");
             _peaking.SetQuietly(peaking);
             _peakingLevel.SelectedIndex = settings.Int("liveViewPeakingLevel") ?? 1;
-            ((FrameworkElement)_peakingLevel.Parent).Show(peaking);
+            _peakingRow.Show(peaking);
             var histogram = settings.Bool("liveViewHistogram");
             _histogram.SetQuietly(histogram);
             _histogramPanel.Show(histogram);

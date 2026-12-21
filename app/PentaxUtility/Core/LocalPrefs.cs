@@ -17,7 +17,7 @@ public static class LocalPrefs
         get
         {
             if (_values != null) return _values;
-            try { _values = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(FilePath)); }
+            try { if (File.Exists(FilePath)) _values = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(FilePath)); }
             catch { }
             return _values ??= new Dictionary<string, string>();
         }
