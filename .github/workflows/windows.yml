@@ -131,6 +131,9 @@ jobs:
       - name: Start the app once
         shell: pwsh
         run: ./scripts/smoke-test.ps1
+      - name: Picture each tool
+        shell: pwsh
+        run: ./scripts/screenshots.ps1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
