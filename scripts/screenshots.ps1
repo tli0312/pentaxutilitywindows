@@ -51,7 +51,7 @@ foreach ($t in $tests) {
     $photo = Join-Path $env:TEMP "$($t.tool)-test.jpg"
     New-TestPhoto $photo $t.dark
     @{ selectedTool = $t.tool } | ConvertTo-Json | Set-Content $prefs
-    $p = Start-Process -FilePath (Resolve-Path $App) -ArgumentList '--measure', $t.part, "`"$photo`"" -PassThru
+    $p = Start-Process -FilePath (Resolve-Path $App) -ArgumentList '--measure', $t.part, "`"$photo`"", '--scroll', '420' -PassThru
     Start-Sleep -Seconds 14
     $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
     $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height

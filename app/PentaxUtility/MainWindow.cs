@@ -100,6 +100,16 @@ public sealed class MainWindow : Window
         var at = Array.IndexOf(args, "--measure");
         if (at >= 0 && at + 2 < args.Length)
             CoreHub.Shared.Send(args[at + 1], "measure", new { path = args[at + 2] });
+        // `--scroll <points>` scrolls the tool down after a few seconds.
+        var sc = Array.IndexOf(args, "--scroll");
+        if (sc >= 0 && sc + 1 < args.Length && double.TryParse(args[sc + 1], out var offset))
+        {
+            var timer = DispatcherQueue.CreateTimer();
+            timer.Interval = TimeSpan.FromSeconds(6);
+            timer.IsRepeating = false;
+            timer.Tick += (_, _) => { if (_shown?.View is ScrollViewer v) v.ChangeView(null, offset, null, true); };
+            timer.Start();
+        }
     }
 
     private void Choose(Tool tool)
