@@ -165,7 +165,7 @@ public enum PhotoPixels {
     }
 
     /// Turns a picture upright for EXIF orientations 2 to 8.
-    static func oriented(_ image: PhotoImage, _ orientation: Int) -> PhotoImage {
+    public static func oriented(_ image: PhotoImage, _ orientation: Int) -> PhotoImage {
         let w = image.width, h = image.height
         let swap = orientation >= 5
         let ow = swap ? h : w, oh = swap ? w : h

@@ -39,6 +39,8 @@ public final class Session: CorePart {
     }
 
     public let settings: AppSettings
+    /// The bodies seen on this PC, told apart by a salted hash of the serial.
+    public let bodies = BodyRegistry()
     public let log: FileLog
 
     public private(set) var mode: Mode = .searching

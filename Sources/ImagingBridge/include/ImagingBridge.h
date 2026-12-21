@@ -47,6 +47,9 @@ typedef struct {
 /// camera's own rendering. `halfSize` halves width and height, for speed.
 /// Returns 0, or a LibRaw error code with a message in `error`. Free the
 /// pixels with ib_free_raw.
+/// The size a RAW file develops to, turned upright. Returns 0 on success.
+int ib_raw_size(const uint8_t *data, size_t length, int *width, int *height);
+
 int ib_render_raw(const uint8_t *data, size_t length, int linear, int halfSize, IBRawImage *out,
                   char *error, size_t errorSize);
 

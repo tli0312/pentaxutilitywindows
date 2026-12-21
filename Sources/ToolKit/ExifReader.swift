@@ -18,6 +18,11 @@ public struct ExifFields: Sendable, Equatable {
     public var focalLength: Double?
     public var lens: String?
     public var bodySerial: String?
+    /// DateTimeOriginal, as "2026:12:13 14:30:05".
+    public var dateTaken: String?
+    /// PixelXDimension and PixelYDimension from the Exif directory.
+    public var pixelWidth: Int?
+    public var pixelHeight: Int?
 
     public init() {}
 }
@@ -128,6 +133,9 @@ public enum ExifReader {
                 case 0x920A: if f.focalLength == nil { f.focalLength = number(entry) }
                 case 0xA434: if f.lens == nil { f.lens = string(entry) }
                 case 0xA431: if f.bodySerial == nil { f.bodySerial = string(entry) }
+                case 0x9003: if f.dateTaken == nil { f.dateTaken = string(entry) }
+                case 0xA002: if f.pixelWidth == nil, let w = number(entry) { f.pixelWidth = Int(w) }
+                case 0xA003: if f.pixelHeight == nil, let h = number(entry) { f.pixelHeight = Int(h) }
                 case 0x8769:
                     if let exif = u32(entry + 8) { walk(Int(exif), into: &f, visited: &visited, depth: depth + 1) }
                 default: break

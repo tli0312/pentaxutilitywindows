@@ -19,6 +19,7 @@ public final class Core {
         started = true
         let session = Session.shared
         register(session)
+        register(session.bodies)
         for part in ToolRegistry.makeAll(session) { register(part) }
         session.start()
         for part in parts.values where part !== session { part.publish() }

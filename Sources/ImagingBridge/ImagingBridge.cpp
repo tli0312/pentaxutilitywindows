@@ -62,6 +62,21 @@ static void setError(char *error, size_t size, const char *message) {
     if (error && size > 0) snprintf(error, size, "%s", message ? message : "unknown error");
 }
 
+int ib_raw_size(const uint8_t *data, size_t length, int *width, int *height) {
+    if (!data || !width || !height) return -1;
+    LibRaw *raw = new (std::nothrow) LibRaw();
+    if (!raw) return -1;
+    int result = raw->open_buffer(data, length);
+    if (result == LIBRAW_SUCCESS) {
+        int w = raw->imgdata.sizes.width, h = raw->imgdata.sizes.height;
+        if (raw->imgdata.sizes.flip & 4) { int t = w; w = h; h = t; }
+        *width = w;
+        *height = h;
+    }
+    delete raw;
+    return result == LIBRAW_SUCCESS ? 0 : -1;
+}
+
 int ib_render_raw(const uint8_t *data, size_t length, int linear, int halfSize, IBRawImage *out,
                   char *error, size_t errorSize) {
     if (!out) return -1;

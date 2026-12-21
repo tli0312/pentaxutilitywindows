@@ -40,7 +40,7 @@ public final class WPDTransport: PTPTransport, @unchecked Sendable {
     deinit { close() }
 
     public func close() {
-        let shouldClose = lock.sync { () -> Bool in
+        let shouldClose = lock.withLock { () -> Bool in
             defer { closed = true }
             return !closed
         }
@@ -56,7 +56,7 @@ public final class WPDTransport: PTPTransport, @unchecked Sendable {
     }
 
     public func transact(_ operation: PTPOperation, dataOut: [UInt8]?, timeout: TimeInterval) async throws -> PTPResult {
-        if lock.sync(execute: { closed }) { throw PTPError.transport("the camera was closed") }
+        if lock.withLock { closed } { throw PTPError.transport("the camera was closed") }
         let device = self.device
         return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<PTPResult, Error>) in
             let once = ResumeOnce(continuation)
@@ -108,7 +108,7 @@ final class ResumeOnce: @unchecked Sendable {
     }
 
     func resume(_ result: Result<PTPResult, Error>) {
-        let c = lock.sync { () -> CheckedContinuation<PTPResult, Error>? in
+        let c = lock.withLock { () -> CheckedContinuation<PTPResult, Error>? in
             let c = continuation
             continuation = nil
             return c
