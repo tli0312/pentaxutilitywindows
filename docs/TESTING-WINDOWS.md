@@ -31,11 +31,16 @@ say which step, with the time.
 ## 1. The camera connects
 
 This is the part the whole port rests on: Windows' own camera driver has to
-pass Pentax's own USB commands through. PentaxProbe showed on 21 December
-that it does with a K-1 (firmware 2.41) on Windows 10 22H2: control mode,
-the status block, live view at about 14 frames a second, a shot and a
-RAW+JPEG download at 8.5 to 9.8 MB/s all worked, though the driver lists only
-one vendor command (0x9001). The KP and K-3 Mark III are still untried.
+pass Pentax's own USB commands through. PentaxProbe showed on 21 December,
+on Windows 10 22H2, that it does with all three bodies: the K-1 (firmware
+2.41), KP (1.31) and K-3 Mark III (2.13) each entered control mode, read the
+status block, ran live view (about 14 frames a second on the K-1 and KP, 10
+on the K-3 Mark III), took a shot and downloaded it (about 10 MB/s on the
+K-1 and KP, 31 MB/s on the K-3 Mark III). Windows' driver lists only one
+vendor command for the K-1 and KP and none for the K-3 Mark III, but passes
+them all, so the app doesn't go by that list. Focus moves (used by Live View,
+Focus Stacking, Star Focus Meter and AF Fine-Tune Helper) weren't part of
+PentaxProbe, so step 6 below is their first try on Windows.
 
 1. Set the camera's USB connection to PTP (on the K-1 and KP: Setup menu >
    USB Connection > PTP; the K-3 Mark III uses PTP always). Turn it on and
@@ -51,6 +56,8 @@ one vendor command (0x9001). The KP and K-3 Mark III are still untried.
 4. Change aperture, shutter speed, ISO and exposure compensation in the
    app, and on the camera's dials. Each should follow the other.
 5. Set the interval timer to 3 shots 5 seconds apart and start it.
+6. Open Live View with an AF lens and press → and ←: the focus should move.
+   This is the first check of the focus commands over Windows' driver.
 
 ## 2. Unplugging
 

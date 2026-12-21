@@ -109,6 +109,8 @@ How the two stay in step:
 5. **The other nine tools (4 to 5 weeks).** Hot Pixel Check, Sensor Dust Check, Camera Health Log, Star Focus Meter, AF Fine-Tune Helper, Lens Test, Focus Stacking, Film Scanning and Pixel Shift, with charts.
 6. **Packaging and beta (1 to 2 weeks).** Unsigned installer, licences, a Windows README, the full TESTING-WINDOWS checklist on each body, and a private beta with forum users. Tong then makes the repo public and publishes the first Windows release.
 
+Where it stands on 21 December 2026: Tong asked for every milestone to be built straight through, with the camera testing done together at the end. The milestone 1 gate passed the same day: PentaxProbe ran every check on a K-1, KP and K-3 Mark III through Windows' own driver on Windows 10 22H2 (the driver lists one vendor command, or none on the K-3 Mark III, yet passes them all). The code for milestones 2 to 6 is written, the engine passes all 171 Mac tests on GitHub's Windows machines, and each build starts the app once and makes the installer and zip. What's left is the end-to-end camera pass in `docs/TESTING-WINDOWS.md`.
+
 Testing plan:
 
 - **Every push:** the Mac `RunTests` suite (simulated camera, algorithms) plus Windows tests that replay recorded PTP traffic through the WPD layer.
