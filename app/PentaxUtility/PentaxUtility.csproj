@@ -14,6 +14,9 @@
     <UseWinUI>true</UseWinUI>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <WindowsPackageType>None</WindowsPackageType>
+    <!-- Makes PentaxUtility.pri, which carries WinUI's control styles
+         (themeresources.xaml); an unpackaged app has none without it. -->
+    <EnableMsixTooling>true</EnableMsixTooling>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <SelfContained>true</SelfContained>
     <Platforms>x64</Platforms>
