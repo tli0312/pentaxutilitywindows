@@ -21,6 +21,11 @@ int ib_image_size(const uint8_t *data, size_t length, int *width, int *height);
 
 void ib_free(void *pointer);
 
+/// Encodes 8-bit RGBA (top row first) as JPEG (`quality` 1 to 100) or, when
+/// `png` is set, as PNG. Returns the bytes and their count, or NULL; free
+/// with ib_free.
+uint8_t *ib_encode_image(const uint8_t *rgba, int width, int height, int png, int quality, size_t *length);
+
 typedef struct {
     int width;
     int height;

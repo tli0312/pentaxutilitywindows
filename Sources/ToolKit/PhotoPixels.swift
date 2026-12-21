@@ -28,8 +28,10 @@ public struct PhotoPixelData: Sendable {
         var out = [UInt8](repeating: 0, count: width * height)
         rgba.withUnsafeBufferPointer { p in
             for i in 0..<(width * height) {
-                let r = Int(p[4 * i]), g = Int(p[4 * i + 1]), b = Int(p[4 * i + 2])
-                out[i] = UInt8((299 * r + 587 * g + 114 * b) / 1000)
+                let r: Int = 299 * Int(p[4 * i])
+                let g: Int = 587 * Int(p[4 * i + 1])
+                let b: Int = 114 * Int(p[4 * i + 2])
+                out[i] = UInt8((r + g + b) / 1000)
             }
         }
         return out
@@ -105,11 +107,15 @@ public enum PhotoPixels {
 
     /// 16-bit linear value to 8-bit sRGB.
     static let linearToSRGB: [UInt8] = {
-        (0..<65536).map { i -> UInt8 in
-            let v = Double(i) / 65535
-            let s = v <= 0.0031308 ? 12.92 * v : 1.055 * pow(v, 1 / 2.4) - 0.055
-            return UInt8(max(0, min(255, (s * 255).rounded())))
+        var table = [UInt8](repeating: 0, count: 65536)
+        for i in 0..<65536 {
+            let v: Double = Double(i) / 65535.0
+            var s: Double = 12.92 * v
+            if v > 0.0031308 { s = 1.055 * Foundation.pow(v, 1.0 / 2.4) - 0.055 }
+            let scaled: Double = (s * 255.0).rounded()
+            table[i] = UInt8(Swift.max(0.0, Swift.min(255.0, scaled)))
         }
+        return table
     }()
 
     /// Reads a photo. JPEG and PNG files are read as they are, whatever

@@ -16,6 +16,12 @@
 #define STBI_NO_STDIO
 #include "stb/stb_image.h"
 
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#define STBI_WRITE_NO_STDIO
+#include "stb/stb_image_write.h"
+
+#include <vector>
+
 extern "C" {
 
 uint8_t *ib_decode_image(const uint8_t *data, size_t length, int *width, int *height) {
@@ -31,6 +37,26 @@ int ib_image_size(const uint8_t *data, size_t length, int *width, int *height) {
 }
 
 void ib_free(void *pointer) { free(pointer); }
+
+static void appendBytes(void *context, void *data, int size) {
+    auto *out = static_cast<std::vector<uint8_t> *>(context);
+    const uint8_t *bytes = static_cast<const uint8_t *>(data);
+    out->insert(out->end(), bytes, bytes + size);
+}
+
+uint8_t *ib_encode_image(const uint8_t *rgba, int width, int height, int png, int quality, size_t *length) {
+    if (length) *length = 0;
+    if (!rgba || width < 1 || height < 1) return nullptr;
+    std::vector<uint8_t> out;
+    int ok = png ? stbi_write_png_to_func(appendBytes, &out, width, height, 4, rgba, width * 4)
+                 : stbi_write_jpg_to_func(appendBytes, &out, width, height, 4, rgba, quality < 1 ? 90 : (quality > 100 ? 100 : quality));
+    if (!ok || out.empty()) return nullptr;
+    uint8_t *result = (uint8_t *)malloc(out.size());
+    if (!result) return nullptr;
+    memcpy(result, out.data(), out.size());
+    if (length) *length = out.size();
+    return result;
+}
 
 static void setError(char *error, size_t size, const char *message) {
     if (error && size > 0) snprintf(error, size, "%s", message ? message : "unknown error");

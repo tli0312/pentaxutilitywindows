@@ -22,7 +22,9 @@ let libRawSettings: [CXXSetting] = [
 let package = Package(
     name: "PentaxUtilityWindows",
     products: [
+        .library(name: "PentaxCore", type: .dynamic, targets: ["PentaxCore"]),
         .executable(name: "RunTests", targets: ["RunTests"]),
+        .executable(name: "pentaxcli", targets: ["pentaxcli"]),
     ],
     targets: [
         // From the Mac app, unchanged.
@@ -75,6 +77,39 @@ let package = Package(
             path: "Sources/ToolKit",
             exclude: ["Upstream/README.md"]
         ),
+
+        // Raw PTP through Windows Portable Devices (C++ and COM).
+        .target(
+            name: "WPDBridge",
+            path: "Sources/WPDBridge",
+            publicHeadersPath: "include",
+            cxxSettings: [stlMismatch, .define("UNICODE"), .define("_UNICODE"), .define("NOMINMAX")],
+            linkerSettings: [
+                .linkedLibrary("PortableDeviceGUIDs", .when(platforms: [.windows])),
+                .linkedLibrary("ole32", .when(platforms: [.windows])),
+                .linkedLibrary("oleaut32", .when(platforms: [.windows])),
+                .linkedLibrary("setupapi", .when(platforms: [.windows])),
+            ]
+        ),
+
+        // Finding and opening the camera on Windows, the WPD transport and
+        // the log: the Windows counterpart of the Mac's CameraKit.
+        .target(name: "CameraKitWin", dependencies: ["PTPKit", "WPDBridge"], path: "Sources/CameraKitWin"),
+
+        // The app's state and the tools' work, ported from the Mac app's
+        // CameraSession and tool models, published to the WinUI app as JSON.
+        .target(
+            name: "AppCore",
+            dependencies: ["PTPKit", "ImageKit", "ToolKit", "CameraKitWin", "ImagingBridge", "LibRawBridge"],
+            path: "Sources/AppCore"
+        ),
+
+        // PentaxCore.dll: the C functions the WinUI app calls.
+        .target(name: "PentaxCore", dependencies: ["AppCore"], path: "Sources/PentaxCore"),
+
+        // A command-line tool on the same engine, for testing with a camera
+        // without the app: `pentaxcli`.
+        .executableTarget(name: "pentaxcli", dependencies: ["AppCore", "CameraKitWin", "PTPKit"], path: "Sources/pentaxcli"),
 
         // The Mac app's tests, run as a program: `swift run RunTests`.
         .executableTarget(

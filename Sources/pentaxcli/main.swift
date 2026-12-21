@@ -1,0 +1,66 @@
+// pentaxcli: a small command-line tool on the Windows engine, for checking a
+// camera without the app.
+//
+//   pentaxcli list          portable devices Windows sees
+//   pentaxcli usb           Ricoh USB devices and their drivers
+//   pentaxcli info          opens the first Pentax and reads its details,
+//                           vendor mode and shooting conditions
+//
+// It never prints serial numbers or device paths.
+
+import Foundation
+import PTPKit
+import CameraKitWin
+
+func line(_ s: String) { print(s); fflush(stdout) }
+
+func list() throws {
+    let devices = try PortableDevices.list()
+    if devices.isEmpty { line("No portable devices found."); return }
+    for d in devices { line((d.isPentax ? "* " : "  ") + d.logDescription) }
+}
+
+func info() async throws {
+    guard let device = try PortableDevices.list().first(where: { $0.isPentax }) else {
+        line("No Pentax or Ricoh camera found. Is it on, in PTP mode, and plugged in?")
+        return
+    }
+    line("Opening " + device.logDescription)
+    let transport = try WPDTransport(path: device.path)
+    defer { transport.close() }
+    let camera = PentaxCamera(transport: transport)
+    let di = try DeviceInfo(try await camera.deviceInfoBytes())
+    line("Model: \(di.manufacturer) \(di.model), firmware \(di.deviceVersion)")
+    line("Vendor extension: \(String(format: "0x%08X", di.vendorExtensionID)) v\(di.vendorExtensionVersion)")
+    line("Operations: \(di.operations.count), of which vendor: \(di.operations.filter { $0 >= 0x9000 }.count)")
+    let vendor = transport.vendorOperations
+    line("Vendor operations the driver will pass: \(vendor.count)")
+    guard let model = PentaxModel.identify(deviceModel: di.model, usbProductID: device.usbProductID) else {
+        line("This body is not in the app's list of USB bodies.")
+        return
+    }
+    line("Known body: \(model.name)")
+    let on = try await camera.setVendorMode(model, enabled: true)
+    line("SetVendorMode on: \(PTPCode.responseName(on.code))")
+    if on.code == PTPCode.ok {
+        let c = try await camera.conditions()
+        line("Conditions: \(c)")
+        let off = try await camera.setVendorMode(model, enabled: false)
+        line("SetVendorMode off: \(PTPCode.responseName(off.code))")
+    }
+    let ids = try await camera.storageIDsBytes()
+    line("Storage ID bytes: \(ids.count)")
+}
+
+let args = CommandLine.arguments.dropFirst()
+do {
+    switch args.first ?? "list" {
+    case "list": try list()
+    case "usb": line(PortableDevices.usbReport())
+    case "info": try await info()
+    default: line("Usage: pentaxcli list | usb | info")
+    }
+} catch {
+    line("Error: \(error)")
+    exit(1)
+}
