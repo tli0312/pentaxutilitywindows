@@ -186,7 +186,9 @@ public static class U
     public static BitmapImage? Bitmap(string? path)
     {
         if (string.IsNullOrEmpty(path) || !File.Exists(path)) return null;
-        try { return new BitmapImage(new Uri(path)); }
+        // The engine writes each tool's picture to the same file each time,
+        // so the cache must not hand back the last one.
+        try { return new BitmapImage { CreateOptions = BitmapCreateOptions.IgnoreImageCache, UriSource = new Uri(path) }; }
         catch { return null; }
     }
 

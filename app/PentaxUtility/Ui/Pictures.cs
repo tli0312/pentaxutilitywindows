@@ -48,7 +48,24 @@ public class FittedPicture : Grid
     {
         if (aspect <= 0 || Math.Abs(aspect - _aspect) < 0.001) return;
         _aspect = aspect;
+        InvalidateMeasure();
         Layout();
+    }
+
+    // The picture takes the width it is given (up to MaxWidth). Its height is
+    // the Height set on it, the height given in a grid cell, or else the
+    // picture's own shape, so it also shows in a stack of controls.
+    protected override Size MeasureOverride(Size available)
+    {
+        var w = Sizing.Width(available.Width, MaxWidth);
+        double h = !double.IsNaN(Height) ? Height
+            : !double.IsInfinity(available.Height) ? available.Height
+            : w / _aspect;
+        if (!double.IsInfinity(MaxHeight)) h = Math.Min(h, MaxHeight);
+        h = Math.Max(h, MinHeight);
+        var size = new Size(w, h);
+        base.MeasureOverride(size);
+        return size;
     }
 
     public event Action? Laid;
@@ -143,6 +160,13 @@ public sealed class LineChart : Canvas
     {
         Height = height;
         SizeChanged += (_, _) => Redraw();
+    }
+
+    // A canvas asks for no width, so the chart takes the width it is given.
+    protected override Size MeasureOverride(Size available)
+    {
+        base.MeasureOverride(available);
+        return new Size(Sizing.Width(available.Width, MaxWidth, 500), Height);
     }
 
     public void Set(List<Series> series)

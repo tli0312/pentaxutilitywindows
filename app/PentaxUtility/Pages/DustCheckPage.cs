@@ -252,7 +252,16 @@ public sealed class DustMap : Grid
         _marks = marks;
         _png = png;
         _flip = flip;
+        InvalidateMeasure();
         Redraw();
+    }
+
+    protected override Windows.Foundation.Size MeasureOverride(Windows.Foundation.Size available)
+    {
+        var w = Sizing.Width(available.Width, MaxWidth);
+        var size = new Windows.Foundation.Size(w, w * _h / _w);
+        base.MeasureOverride(size);
+        return size;
     }
 
     private async void Redraw()
@@ -260,7 +269,6 @@ public sealed class DustMap : Grid
         double w = ActualWidth;
         if (w <= 0) return;
         double h = w * _h / _w;
-        Height = h;
         _canvas.Width = w;
         _canvas.Height = h;
         _canvas.Children.Clear();

@@ -116,7 +116,18 @@ public sealed class SpotMap : Grid
         _w = Math.Max(1, width);
         _h = Math.Max(1, height);
         _spots = spots;
+        InvalidateMeasure();
         Redraw();
+    }
+
+    // The map's canvas has no size of its own, so the map takes the width it
+    // is given (up to MaxWidth) and the frame's shape for its height.
+    protected override Windows.Foundation.Size MeasureOverride(Windows.Foundation.Size available)
+    {
+        var w = Sizing.Width(available.Width, MaxWidth);
+        var size = new Windows.Foundation.Size(w, w * _h / _w);
+        base.MeasureOverride(size);
+        return size;
     }
 
     private void Redraw()
@@ -124,7 +135,6 @@ public sealed class SpotMap : Grid
         double w = ActualWidth;
         if (w <= 0) return;
         double h = w * _h / _w;
-        Height = h;
         _canvas.Width = w;
         _canvas.Height = h;
         _canvas.Children.Clear();
@@ -144,5 +154,18 @@ public sealed class SpotMap : Grid
             Canvas.SetTop(e, cy - r);
             _canvas.Children.Add(e);
         }
+    }
+}
+
+/// Sizes for controls that draw on a canvas, which has no size of its own.
+public static class Sizing
+{
+    /// The width given, up to the control's MaxWidth, or a fallback where
+    /// the width given has no limit.
+    public static double Width(double available, double maxWidth, double fallback = 600)
+    {
+        var w = double.IsInfinity(available) || double.IsNaN(available) ? fallback : available;
+        if (!double.IsInfinity(maxWidth) && !double.IsNaN(maxWidth)) w = Math.Min(w, maxWidth);
+        return Math.Max(0, w);
     }
 }
