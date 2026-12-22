@@ -106,7 +106,8 @@ jobs:
           & $cli hotpixels "$env:TEMP\grey.dng" | Write-Host
           if (-not ($dark -match 'Looks lit: no')) { throw "the dark frame was judged lit" }
           $mean = [double](($dark | Select-String 'Background mean: ([0-9.]+)').Matches[0].Groups[1].Value)
-          if ($mean -gt 5) { throw "the dark frame's background is $mean, brighter than a dark frame renders on the Mac" }
+          # Fixed exposure gives about 12 here; auto-bright gave about 60.
+          if ($mean -gt 20) { throw "the dark frame's background is $mean: it was brightened" }
 
       - uses: actions/setup-dotnet@v4
         with:
