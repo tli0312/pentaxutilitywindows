@@ -107,7 +107,7 @@ jobs:
           if (-not ($dark -match 'Looks lit: no')) { throw "the dark frame was judged lit" }
           $mean = [double](($dark | Select-String 'Background mean: ([0-9.]+)').Matches[0].Groups[1].Value)
           # Fixed exposure gives about 12 here; auto-bright gave about 60.
-          if ($mean -gt 20) { throw "the dark frame's background is $mean: it was brightened" }
+          if ($mean -gt 20) { throw "the dark frame's background is ${mean}, so it was brightened" }
 
       - uses: actions/setup-dotnet@v4
         with:
