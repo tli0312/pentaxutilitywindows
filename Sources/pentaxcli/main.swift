@@ -7,6 +7,8 @@
 //                           vendor mode and shooting conditions
 //   pentaxcli version       the engine and LibRaw versions (the build checks
 //                           with it that the bundled DLLs load)
+//   pentaxcli hotpixels F   measures dark frame F as Hot Pixel Check does:
+//                           background level, whether it looks lit, count
 //
 // It never prints serial numbers or device paths.
 
@@ -14,6 +16,8 @@ import Foundation
 import PTPKit
 import CameraKitWin
 import AppCore
+import ToolKit
+import ImageKit
 
 func line(_ s: String) { print(s); fflush(stdout) }
 
@@ -55,6 +59,19 @@ func info() async throws {
     line("Storage ID bytes: \(ids.count)")
 }
 
+func hotPixels(_ path: String) {
+    let url = URL(fileURLWithPath: path)
+    let outcome = HotPixelCheck.measure(url, sensitivity: .medium)
+    if let error = outcome.error { line(error); exit(1) }
+    guard let scan = outcome.scan else { line("No result."); exit(1) }
+    line("Picture: \(scan.width) x \(scan.height)")
+    line(String(format: "Background mean: %.2f (above 25 counts as lit)", scan.backgroundMean))
+    line(String(format: "Background spread: %.2f", scan.backgroundSpread))
+    line("Looks lit: \(scan.looksLit ? "yes" : "no")")
+    line("Threshold: \(scan.threshold)")
+    line("Hot pixels: \(scan.pixels.count)\(scan.truncated ? " (stopped at the limit)" : "")")
+}
+
 let args = CommandLine.arguments.dropFirst()
 do {
     switch args.first ?? "list" {
@@ -62,7 +79,8 @@ do {
     case "usb": line(PortableDevices.usbReport())
     case "info": try await info()
     case "version": line(CoreInfo.engineVersion); line("LibRaw " + CoreInfo.libRawVersion)
-    default: line("Usage: pentaxcli list | usb | info | version")
+    case "hotpixels" where args.count >= 2: hotPixels(args[args.startIndex + 1])
+    default: line("Usage: pentaxcli list | usb | info | version | hotpixels <file>")
     }
 } catch {
     line("Error: \(error)")

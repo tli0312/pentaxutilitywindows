@@ -1,5 +1,6 @@
 // See include/ImagingBridge.h.
 
+#include <cmath>
 #include "include/ImagingBridge.h"
 
 #include <libraw/libraw.h>
@@ -123,11 +124,31 @@ int ib_render_raw(const uint8_t *data, size_t length, int linear, int halfSize, 
             p.gamm[1] = 1.0;
             p.no_auto_bright = 1;
         } else {
+            // The camera rendering, as the Mac's Core Image RAW filter does
+            // it: sRGB tone, no automatic brightening. LibRaw's auto-bright
+            // stretches each picture so its brightest 1% is white, which
+            // turns a dark frame into a grey one: Hot Pixel Check then calls
+            // it lit, and Star Focus and the viewer see a different picture
+            // from the Mac's. Like Core Image, the DNG's baseline exposure is
+            // applied (Pentax DNGs carry one; PEF files don't).
             p.gamm[0] = 1.0 / 2.4;
             p.gamm[1] = 12.92;
-            p.no_auto_bright = 0;
+            p.no_auto_bright = 1;
+            p.bright = 1.0f;
         }
         result = raw->unpack();
+    }
+    if (result == LIBRAW_SUCCESS && !linear) {
+        float baseline = raw->imgdata.color.dng_levels.baseline_exposure;
+        if (baseline > -10.f && baseline < 10.f && baseline != 0.f) {
+            float shift = powf(2.f, baseline);
+            if (shift < 0.25f) shift = 0.25f;
+            if (shift > 8.f) shift = 8.f;
+            libraw_output_params_t &p = raw->imgdata.params;
+            p.exp_correc = 1;
+            p.exp_shift = shift;
+            p.exp_preser = 0.f;
+        }
     }
     if (result == LIBRAW_SUCCESS) result = raw->dcraw_process();
     libraw_processed_image_t *image = nullptr;

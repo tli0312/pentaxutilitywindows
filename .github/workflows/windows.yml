@@ -90,6 +90,23 @@ jobs:
           $env:PATH = "C:\Windows\System32;C:\Windows"
           & app\PentaxUtility\native\pentaxcli.exe version
           if ($LASTEXITCODE -ne 0) { throw "pentaxcli couldn't start with only the bundled DLLs" }
+      - name: Check RAW dark frames aren't brightened
+        shell: pwsh
+        run: |
+          # Hot Pixel Check on a made-up DNG dark frame (ISO 1600 noise and 40
+          # hot pixels) and an even grey frame. On the Mac a dark frame stays
+          # dark; LibRaw's auto-bright used to stretch it until it looked lit.
+          python scripts/make-test-dng.py dark "$env:TEMP\dark.dng"
+          python scripts/make-test-dng.py grey "$env:TEMP\grey.dng"
+          $cli = "app\PentaxUtility\native\pentaxcli.exe"
+          Write-Host "-- dark frame --"
+          $dark = & $cli hotpixels "$env:TEMP\dark.dng"
+          $dark | Write-Host
+          Write-Host "-- grey frame --"
+          & $cli hotpixels "$env:TEMP\grey.dng" | Write-Host
+          if (-not ($dark -match 'Looks lit: no')) { throw "the dark frame was judged lit" }
+          $mean = [double](($dark | Select-String 'Background mean: ([0-9.]+)').Matches[0].Groups[1].Value)
+          if ($mean -gt 5) { throw "the dark frame's background is $mean, brighter than a dark frame renders on the Mac" }
 
       - uses: actions/setup-dotnet@v4
         with:
