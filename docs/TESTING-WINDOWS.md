@@ -108,6 +108,10 @@ large differences.
 1. Hot Pixel Check: cap on, 30 s at ISO 1600, Take Dark Frame. Take a second
    one; most pixels should be "still there". Drop an ordinary photo: it should
    warn it's too bright.
+   If a dark frame is called too bright, run `pentaxcli.exe hotpixels <file>`
+   from the app folder on it and send the output: it prints the background
+   level the check saw (above 25 counts as lit). Fixed after the K-3 III run
+   (RAW files were brightened automatically; the Mac doesn't do that).
 2. Sensor Dust Check: f/16 to f/22 at a white wall or sky, +1 EV. Check the
    grade, the map and the flip view. Drop an older check's photo and compare.
 3. Camera Health Log: the body should appear with its shutter count. Name it,
