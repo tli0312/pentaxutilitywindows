@@ -155,7 +155,7 @@ was called a camera that can't connect; the clock line said "from the Mac".
 Still to look at: a 30 s dark frame arrived after the app had stopped waiting
 for it (the app knew the shutter as 1/60), so it was saved as an ordinary
 photo. A fix belongs in the engine shared with the Mac app; on 21 December
-Tong chose to leave it for now, so set the dark frame's shutter speed in Hot
+it was left for now, so set the dark frame's shutter speed in Hot
 Pixel Check itself rather than on the camera.
 
 ## What's known to be different from the Mac

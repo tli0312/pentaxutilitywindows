@@ -98,25 +98,25 @@ How the two stay in step:
 2. `docs/PORTING.md` maps each Mac app file to its Windows counterpart, with the Mac commit it was last brought up to date with. The sync script flags the Windows files whose Mac file changed, and each flagged file gets reviewed and updated.
 3. CI on a Windows runner builds the package and runs the Mac's own `RunTests` on every push, so a Mac change that breaks Windows shows up at once.
 4. CHANGELOG entries on Windows name the Mac version they match.
-5. Later, with Tong's agreement, a few small guarded changes in the Mac repo after milestone 3 (`#if canImport(CryptoKit)`, `PhotoPixels` behind a protocol, tool models moved out of the app target into a shared module) would let Windows use the Mac package directly and remove most of the copied and ported code. Nothing in the Mac repo changes before then.
+5. Later, with the maintainer's agreement, a few small guarded changes in the Mac repo after milestone 3 (`#if canImport(CryptoKit)`, `PhotoPixels` behind a protocol, tool models moved out of the app target into a shared module) would let Windows use the Mac package directly and remove most of the copied and ported code. Nothing in the Mac repo changes before then.
 
 ## Milestones and testing on real cameras
 
 1. **Setup and spikes (1 to 2 weeks).** CI on a Windows runner builds the shared Swift code and runs the Mac tests. A WPD spike on a K-1, KP and K-3 Mark III: connect, GetDeviceInfo, SetVendorMode, GetAllConditions, one live view frame, one shot and one download. Gate: Pentax vendor commands work through the built-in driver; if not, choose between WIA escape and libusb.
 2. **Engine on Windows (2 to 3 weeks).** CameraKitWin and WPDTransport, unplug and reconnect, basic mode, logs, and a command-line test tool that connects, shoots, downloads and saves live view frames. Real-camera smoke test on all three bodies.
 3. **Imaging parity (2 weeks).** PhotoPixels on LibRaw, TIFF writer, Pixel Shift merge and film conversion. A golden set of photos goes through the Mac app and the Windows engine, and hot pixel counts, dust grades, MTF50, star size and film output are compared within agreed tolerances.
-4. **App shell and first tools (3 weeks).** WinUI shell, sidebar, settings, About, viewer window, Tether, Live View and Camera Info. Internal alpha for Tong.
+4. **App shell and first tools (3 weeks).** WinUI shell, sidebar, settings, About, viewer window, Tether, Live View and Camera Info. Internal alpha.
 5. **The other nine tools (4 to 5 weeks).** Hot Pixel Check, Sensor Dust Check, Camera Health Log, Star Focus Meter, AF Fine-Tune Helper, Lens Test, Focus Stacking, Film Scanning and Pixel Shift, with charts.
-6. **Packaging and beta (1 to 2 weeks).** Unsigned installer, licences, a Windows README, the full TESTING-WINDOWS checklist on each body, and a private beta with forum users. Tong then makes the repo public and publishes the first Windows release.
+6. **Packaging and beta (1 to 2 weeks).** Unsigned installer, licences, a Windows README, the full TESTING-WINDOWS checklist on each body, and a private beta with forum users. The maintainer then makes the repo public and publishes the first Windows release.
 
-Where it stands on 21 December 2026: Tong asked for every milestone to be built straight through, with the camera testing done together at the end. The milestone 1 gate passed the same day: PentaxProbe ran every check on a K-1, KP and K-3 Mark III through Windows' own driver on Windows 10 22H2 (the driver lists one vendor command, or none on the K-3 Mark III, yet passes them all). The code for milestones 2 to 6 is written, the engine passes all 171 Mac tests on GitHub's Windows machines, and each build starts the app once and makes the installer and zip. What's left is the end-to-end camera pass in `docs/TESTING-WINDOWS.md`.
+Where it stands on 21 December 2026: the maintainer asked for every milestone to be built straight through, with the camera testing done together at the end. The milestone 1 gate passed the same day: PentaxProbe ran every check on a K-1, KP and K-3 Mark III through Windows' own driver on Windows 10 22H2 (the driver lists one vendor command, or none on the K-3 Mark III, yet passes them all). The code for milestones 2 to 6 is written, the engine passes all 171 Mac tests on GitHub's Windows machines, and each build starts the app once and makes the installer and zip. What's left is the end-to-end camera pass in `docs/TESTING-WINDOWS.md`.
 
 Testing plan:
 
 - **Every push:** the Mac `RunTests` suite (simulated camera, algorithms) plus Windows tests that replay recorded PTP traffic through the WPD layer.
 - **Golden images:** PEF, DNG and JPEG files from the K-1, KP, K-3 Mark III and K10D (dark frames, sky shots, lens charts, stars, Pixel Shift, negatives), run through both apps and compared.
 - **Real cameras:** `docs/TESTING.md` becomes `docs/TESTING-WINDOWS.md`, run at milestones 2, 4, 5 and 6 on the K-1, KP and K-3 Mark III. It adds Windows cases: unplugging during Live View and downloads, a full memory card, Windows Photos and AutoPlay, sleep and wake, USB-A and USB-C ports.
-- **Machines:** a Windows 11 PC and a Windows 10 PC (x64) for release testing, which Tong is finding. A Windows 11 ARM virtual machine on the Mac is fine for UI work, but USB pass-through and an emulated x64 app are not a fair test.
+- **Machines:** a Windows 11 PC and a Windows 10 PC (x64) for release testing, which the maintainer is finding. A Windows 11 ARM virtual machine on the Mac is fine for UI work, but USB pass-through and an emulated x64 app are not a fair test.
 
 ## Packaging, installer and code signing
 
@@ -143,7 +143,7 @@ Lessons to carry into the engine and TESTING-WINDOWS:
 - It treats a negative SDK focus value as moving toward infinity. That's a lead for the focus direction docs/PROTOCOL.md leaves open, not a confirmed fact for the raw 0x9016 and 0x9017 commands.
 - Ricoh's [known issues](https://ricohapi.github.io/docs/camera-usb-sdk-cpp/known-issues) say autofocus and capture commands can answer OK without doing anything, rapid shots can freeze or restart the camera, slot 2 isn't used when slot 1 is full, and connecting in movie mode misbehaves. The Mac engine already retakes a shot that brings no photo; the Windows tests should cover the rest.
 
-## Risks and open questions for Tong
+## Risks and open questions
 
 Risks:
 
@@ -154,11 +154,11 @@ Risks:
 - **Drift between the two codebases** if Mac changes aren't brought over. The sync script and file map keep this visible.
 - **Time:** 13 to 17 weeks alongside Mac maintenance.
 
-Decisions Tong made on 20 December 2026:
+Decisions made on 20 December 2026:
 
 1. **Stack:** the shared Swift engine with a WinUI 3 app in C#, as recommended.
 2. **Mac repo:** a few small guarded changes may go into the Mac repo later so both apps share one package, not before milestone 3.
-3. **Windows versions:** support both Windows 11 and Windows 10. Tong will find a test PC. ARM64 isn't decided yet.
+3. **Windows versions:** support both Windows 11 and Windows 10. The maintainer will find a test PC. ARM64 isn't decided yet.
 4. **Code signing:** the beta ships unsigned, with no paid signing, to keep costs low.
 5. **Version numbers:** Windows versions match the Mac version numbers.
 6. **Distribution:** setup .exe and zip on GitHub Releases only.

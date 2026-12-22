@@ -220,7 +220,7 @@ public sealed class MainWindow : Window
             Content = U.V(6,
                 U.Text($"Version {App.Version} for Windows"),
                 U.Callout($"Engine {CoreHub.Shared.EngineVersion}"),
-                U.Callout("Tools for Pentax K-1, K-1 Mark II, KP and K-3 Mark III bodies over USB. Free software under the GNU GPL version 3. RAW files are read with LibRaw.")),
+                U.Callout("Tools for Pentax K-1, K-1 Mark II, KP and K-3 Mark III bodies over USB. Free software under the GNU GPL version 3. RAW files are read with LibRaw. Credits and licences are in THIRD-PARTY.md in the app folder.")),
             CloseButtonText = "OK",
             XamlRoot = Content.XamlRoot,
         };
