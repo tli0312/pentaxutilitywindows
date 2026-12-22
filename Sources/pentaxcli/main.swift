@@ -11,6 +11,9 @@
 //                           background level, whether it looks lit, count
 //   pentaxcli rawinfo F     opens RAW file F as Pixel Shift does and prints
 //                           its size and number of frames
+//   pentaxcli tifftest F    writes a 16-bit test pattern to TIFF file F the
+//                           way Pixel Shift and Film Scanning do (the build
+//                           checks it with scripts/check-tiff.py)
 //
 // It never prints serial numbers or device paths.
 
@@ -90,6 +93,25 @@ func rawInfo(_ path: String) {
     line("Picture: \(info.width) x \(info.height), \(info.frameCount) frame(s)")
 }
 
+func tiffTest(_ path: String) {
+    let width = 64, height = 48
+    var rgb = [UInt16](repeating: 0, count: width * height * 3)
+    for y in 0..<height {
+        for x in 0..<width {
+            let r = UInt16(truncatingIfNeeded: x * 1031 + y * 17)
+            let i = 3 * (y * width + x)
+            rgb[i] = r; rgb[i + 1] = r ^ 0x5555; rgb[i + 2] = 65535 - r
+        }
+    }
+    do {
+        try TIFFWriter.write16(rgb, width: width, height: height, to: URL(fileURLWithPath: path))
+        line("Wrote a \(width) x \(height) 16-bit test TIFF")
+    } catch {
+        line("Couldn't write it: \(error.localizedDescription)")
+        exit(1)
+    }
+}
+
 let args = CommandLine.arguments.dropFirst()
 do {
     switch args.first ?? "list" {
@@ -99,7 +121,8 @@ do {
     case "version": line(CoreInfo.engineVersion); line("LibRaw " + CoreInfo.libRawVersion)
     case "hotpixels" where args.count >= 2: hotPixels(args[args.startIndex + 1])
     case "rawinfo" where args.count >= 2: rawInfo(args[args.startIndex + 1])
-    default: line("Usage: pentaxcli list | usb | info | version | hotpixels <file> | rawinfo <file>")
+    case "tifftest" where args.count >= 2: tiffTest(args[args.startIndex + 1])
+    default: line("Usage: pentaxcli list | usb | info | version | hotpixels <file> | rawinfo <file> | tifftest <file>")
     }
 } catch {
     line("Error: \(error)")

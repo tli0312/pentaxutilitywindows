@@ -121,6 +121,16 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Pixel Shift's RAW reader couldn't open a file in $folder" }
           & $cli hotpixels (Join-Path $folder "dark.dng")
           if ($LASTEXITCODE -ne 0) { throw "Hot Pixel Check couldn't open a file in $folder" }
+      - name: Check 16-bit TIFF output
+        shell: pwsh
+        run: |
+          # Pixel Shift and Film Scanning save through the app's own TIFF
+          # writer; read one back with an independent reader.
+          python -m pip install --quiet tifffile imagecodecs numpy
+          & app\PentaxUtility\native\pentaxcli.exe tifftest "$env:TEMP\test16.tif"
+          if ($LASTEXITCODE -ne 0) { throw "pentaxcli couldn't write the TIFF" }
+          python scripts/check-tiff.py "$env:TEMP\test16.tif"
+          if ($LASTEXITCODE -ne 0) { throw "the TIFF didn't read back as written" }
 
       - uses: actions/setup-dotnet@v4
         with:
