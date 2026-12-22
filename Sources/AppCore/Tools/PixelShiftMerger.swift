@@ -5,6 +5,7 @@ import Foundation
 import ImageKit
 import ToolKit
 import LibRawBridge
+import ImagingBridge
 
 /// What LibRaw says about a RAW file.
 struct RawFileInfo: Sendable {
@@ -68,7 +69,8 @@ enum PixelShiftMerger {
     static func info(_ url: URL) -> Result<RawFileInfo, MergeError> {
         var raw = LRBInfo()
         var error = [CChar](repeating: 0, count: errorSize)
-        let status = url.withUnsafeFileSystemRepresentation { path in lrb_info(path, &raw, &error, errorSize) }
+        // Through ImagingBridge, which opens the file by its UTF-16 path.
+        let status = url.withUnsafeFileSystemRepresentation { path in ib_raw_info(path, &raw, &error, errorSize) }
         guard status == 0 else { return .failure(MergeError(text: message(error))) }
         return .success(convert(raw))
     }
@@ -80,7 +82,7 @@ enum PixelShiftMerger {
         var error = [CChar](repeating: 0, count: errorSize)
         let status = url.withUnsafeFileSystemRepresentation { path in
             values.withUnsafeMutableBufferPointer { buffer in
-                lrb_read_frame(path, Int32(frame), &raw, buffer.baseAddress, count, &error, errorSize)
+                ib_raw_read_frame(path, Int32(frame), &raw, buffer.baseAddress, count, &error, errorSize)
             }
         }
         guard status == 0 else { return .failure(MergeError(text: message(error))) }

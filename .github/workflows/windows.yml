@@ -108,6 +108,19 @@ jobs:
           $mean = [double](($dark | Select-String 'Background mean: ([0-9.]+)').Matches[0].Groups[1].Value)
           # Fixed exposure gives about 12 here; auto-bright gave about 60.
           if ($mean -gt 20) { throw "the dark frame's background is ${mean}, so it was brightened" }
+      - name: Check RAW files open from a folder with non-English characters
+        shell: pwsh
+        run: |
+          # Pixel Shift opens RAW files through LibRaw by path; a narrow path
+          # would fail on letters outside the ANSI code page.
+          $folder = Join-Path $env:TEMP "Test $([char]0x2013) K1 $([char]0x00FC) $([char]0x5199)$([char]0x771F)"
+          New-Item -ItemType Directory -Force $folder | Out-Null
+          Copy-Item "$env:TEMP\dark.dng" (Join-Path $folder "dark.dng")
+          $cli = "app\PentaxUtility\native\pentaxcli.exe"
+          & $cli rawinfo (Join-Path $folder "dark.dng")
+          if ($LASTEXITCODE -ne 0) { throw "Pixel Shift's RAW reader couldn't open a file in $folder" }
+          & $cli hotpixels (Join-Path $folder "dark.dng")
+          if ($LASTEXITCODE -ne 0) { throw "Hot Pixel Check couldn't open a file in $folder" }
 
       - uses: actions/setup-dotnet@v4
         with:

@@ -25,6 +25,7 @@ Mac version it is built from.
 | `ToolKit/PhotoPixels.swift` (Core Image) | `Sources/ToolKit/PhotoPixels.swift` (LibRaw and stb) |
 | `CameraKit` (ImageCaptureCore) | `Sources/CameraKitWin` and `Sources/WPDBridge` (WPD) |
 | `App/AppSettings.swift`, `UserDefaults` | `Sources/AppCore/AppSettings.swift`, `Defaults.swift` |
+| `ThirdParty/LibRawBridge/LibRawBridge.cpp` | `Sources/ImagingBridge/RawFrames.cpp` (opens files by their UTF-16 path) |
 
 4. Change the `<Version>` in `app/PentaxUtility/PentaxUtility.csproj` and
    `CoreInfo.engineVersion` to the new Mac version.

@@ -7,6 +7,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include "LibRawBridge.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -20,6 +21,13 @@ uint8_t *ib_decode_image(const uint8_t *data, size_t length, int *width, int *he
 int ib_image_size(const uint8_t *data, size_t length, int *width, int *height);
 
 void ib_free(void *pointer);
+
+/// lrb_info and lrb_read_frame from the Mac's LibRawBridge, for Pixel Shift,
+/// but opening the file by its UTF-16 path: `path` is UTF-8, and may hold any
+/// characters Windows allows in a file name.
+int ib_raw_info(const char *path, LRBInfo *info, char *error, size_t errorSize);
+int ib_raw_read_frame(const char *path, int frame, LRBInfo *info, uint16_t *values, size_t capacity,
+                      char *error, size_t errorSize);
 
 /// Encodes 8-bit RGBA (top row first) as JPEG (`quality` 1 to 100) or, when
 /// `png` is set, as PNG. Returns the bytes and their count, or NULL; free

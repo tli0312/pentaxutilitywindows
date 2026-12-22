@@ -112,7 +112,7 @@ let package = Package(
 
         // A command-line tool on the same engine, for testing with a camera
         // without the app: `pentaxcli`.
-        .executableTarget(name: "pentaxcli", dependencies: ["AppCore", "CameraKitWin", "PTPKit", "ToolKit", "ImageKit"], path: "Sources/pentaxcli"),
+        .executableTarget(name: "pentaxcli", dependencies: ["AppCore", "CameraKitWin", "PTPKit", "ToolKit", "ImageKit", "ImagingBridge", "LibRawBridge"], path: "Sources/pentaxcli"),
 
         // The Mac app's tests, run as a program: `swift run RunTests`.
         .executableTarget(

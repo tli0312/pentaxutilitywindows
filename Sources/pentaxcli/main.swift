@@ -9,6 +9,8 @@
 //                           with it that the bundled DLLs load)
 //   pentaxcli hotpixels F   measures dark frame F as Hot Pixel Check does:
 //                           background level, whether it looks lit, count
+//   pentaxcli rawinfo F     opens RAW file F as Pixel Shift does and prints
+//                           its size and number of frames
 //
 // It never prints serial numbers or device paths.
 
@@ -18,6 +20,8 @@ import CameraKitWin
 import AppCore
 import ToolKit
 import ImageKit
+import ImagingBridge
+import LibRawBridge
 
 func line(_ s: String) { print(s); fflush(stdout) }
 
@@ -72,6 +76,20 @@ func hotPixels(_ path: String) {
     line("Hot pixels: \(scan.pixels.count)\(scan.truncated ? " (stopped at the limit)" : "")")
 }
 
+func rawInfo(_ path: String) {
+    var info = LRBInfo()
+    var error = [CChar](repeating: 0, count: 256)
+    let size = error.count
+    let status = URL(fileURLWithPath: path).withUnsafeFileSystemRepresentation { p in
+        ib_raw_info(p, &info, &error, size)
+    }
+    if status != 0 {
+        line("Couldn't open it: " + error.withUnsafeBufferPointer { String(cString: $0.baseAddress!) })
+        exit(1)
+    }
+    line("Picture: \(info.width) x \(info.height), \(info.frameCount) frame(s)")
+}
+
 let args = CommandLine.arguments.dropFirst()
 do {
     switch args.first ?? "list" {
@@ -80,7 +98,8 @@ do {
     case "info": try await info()
     case "version": line(CoreInfo.engineVersion); line("LibRaw " + CoreInfo.libRawVersion)
     case "hotpixels" where args.count >= 2: hotPixels(args[args.startIndex + 1])
-    default: line("Usage: pentaxcli list | usb | info | version | hotpixels <file>")
+    case "rawinfo" where args.count >= 2: rawInfo(args[args.startIndex + 1])
+    default: line("Usage: pentaxcli list | usb | info | version | hotpixels <file> | rawinfo <file>")
     }
 } catch {
     line("Error: \(error)")
